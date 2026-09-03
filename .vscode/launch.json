@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug executable 'rust_playground'",
+            "program": "${workspaceFolder}/target/debug/rust_playground",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "cargo build",
+            "sourceLanguages": ["rust"]
+        },
+        {
+            "type": "lldb",
+            "request": "launch", 
+            "name": "Debug unit tests in executable 'rust_playground'",
+            "program": "${workspaceFolder}/target/debug/deps/rust_playground-*",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "cargo test build",
+            "sourceLanguages": ["rust"]
+        }
+    ]
+}

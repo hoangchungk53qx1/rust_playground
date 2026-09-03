@@ -1,0 +1,12 @@
+{
+    "rust-analyzer.server.path": "/Users/ikame/.cargo/bin/rust-analyzer",
+    "rust-analyzer.cargo.buildScripts.enable": true,
+    "rust-analyzer.cargo.loadOutDirsFromCheck": true,
+    "rust-analyzer.procMacro.enable": true,
+    "rust-analyzer.checkOnSave.command": "check",
+    "rust-analyzer.runnables.cargoExtraArgs": [],
+    "rust-analyzer.runnables.extraEnv": {},
+    "terminal.integrated.env.osx": {
+        "PATH": "/Users/ikame/.cargo/bin:${env:PATH}"
+    }
+}
