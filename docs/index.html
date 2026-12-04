@@ -1,0 +1,1445 @@
+<title>Rust 14 Ngày</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: lịch 14 ô bên trái (2 tuần × 7), bài học của ngày đang chọn bên phải; gập về một cột ở màn hình hẹp. */
+  :root {
+    --bg: #eef1f5;
+    --surface: #ffffff;
+    --surface-2: #f6f8fb;
+    --fg: #1a2130;
+    --muted: #5d6677;
+    --line: #d3d9e2;
+    --accent: #b5420f;
+    --accent-fg: #ffffff;
+    --accent-soft: #fbe8de;
+    --ok: #1f7a4d;
+    --ok-soft: #dcf2e6;
+    --code-bg: #1b2029;
+    --code-fg: #e4e8ef;
+    --kw: #ff9e6c; --str: #a3d77b; --cm: #7d879a; --ty: #7fd0ff; --num: #e8b56b; --mac: #c9a8ff; --lt: #c7e690;
+    --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 8px 24px -16px rgba(20, 30, 50, .25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151c; --surface: #191e28; --surface-2: #1f2531; --fg: #e6e9ef; --muted: #98a2b5; --line: #2b3342;
+      --accent: #f28b5c; --accent-fg: #1a0e07; --accent-soft: #3a2316; --ok: #5fcf93; --ok-soft: #173327;
+      --code-bg: #0d1016; --code-fg: #e4e8ef; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151c; --surface: #191e28; --surface-2: #1f2531; --fg: #e6e9ef; --muted: #98a2b5; --line: #2b3342;
+    --accent: #f28b5c; --accent-fg: #1a0e07; --accent-soft: #3a2316; --ok: #5fcf93; --ok-soft: #173327;
+    --code-bg: #0d1016; --code-fg: #e4e8ef; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 48px;
+  }
+  a { color: var(--accent); }
+  h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
+  code, pre, kbd { font-family: var(--font-mono); }
+  :where(p, li) code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; font-size: .9em; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; }
+
+  /* Header */
+  .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding-block: 28px 20px; border-bottom: 1px solid var(--line); }
+  .brand h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; }
+  .brand p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+  .progress { min-width: 240px; flex: 1 1 240px; max-width: 360px; }
+  .progress .row { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .progress .row strong { color: var(--fg); }
+  .bar { height: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .3s ease; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding-top: 24px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Calendar */
+  .cal { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 14px; }
+  @media (max-width: 820px) { .cal { position: static; } }
+  .week { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
+  .week h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .week h2 span { font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .day {
+    position: relative; aspect-ratio: 1; max-width: 100%; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); display: grid; place-items: center; font-weight: 600; font-size: .95rem;
+    font-variant-numeric: tabular-nums; padding: 0; transition: transform .12s ease, border-color .12s ease;
+  }
+  .day:hover { transform: translateY(-1px); border-color: var(--muted); }
+  .day.future { color: var(--muted); font-weight: 500; }
+  .day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .day.done { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .day.done::after { content: ""; position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  .day.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .day.active.done::after { background: var(--accent-fg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: .8rem; color: var(--muted); padding: 0 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; border: 1px solid var(--line); }
+  .legend .l-today i { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .legend .l-done i { background: var(--ok-soft); border-color: transparent; }
+  .legend .l-active i { background: var(--accent); border-color: var(--accent); }
+  .reset { background: none; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; font-size: .82rem; color: var(--muted); text-align: left; }
+  .reset:hover { color: var(--fg); border-color: var(--muted); }
+  .reset b { color: var(--fg); font-weight: 600; }
+
+  /* Lesson panel */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; overflow: hidden; }
+  .panel-head { padding: 22px 26px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .eyebrow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .eyebrow .pill { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 9px; letter-spacing: .04em; }
+  .eyebrow .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .panel-head h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
+  .panel-head p.goal { margin: 8px 0 0; color: var(--muted); max-width: 65ch; }
+  .panel-body { padding: 8px 26px 26px; display: grid; gap: 22px; }
+  @media (max-width: 560px) { .panel-head, .panel-body { padding-left: 16px; padding-right: 16px; } }
+
+  .sec { display: grid; gap: 10px; min-width: 0; }
+  .sec > h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; padding-top: 14px; }
+  .sec p { margin: 0; max-width: 68ch; }
+  .sec ul, .sec ol { margin: 0; padding-left: 1.3em; max-width: 68ch; }
+  .sec li + li { margin-top: 4px; }
+
+  .files { display: flex; flex-wrap: wrap; gap: 8px; }
+  .files a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-family: var(--font-mono); font-size: .82rem; }
+  .files a:hover { border-color: var(--accent); color: var(--accent); }
+
+  .cmd { display: grid; gap: 6px; }
+  .cmd .line { display: flex; align-items: center; gap: 8px; background: var(--code-bg); color: var(--code-fg); border-radius: 8px; padding: 8px 10px 8px 14px; font-family: var(--font-mono); font-size: .88rem; min-width: 0; }
+  .cmd .line span { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+  .cmd .line span::before { content: "$ "; color: var(--cm); }
+  .copy { flex: none; background: transparent; border: 1px solid rgba(255,255,255,.18); color: var(--code-fg); border-radius: 6px; padding: 3px 9px; font-size: .75rem; }
+  .copy:hover { background: rgba(255,255,255,.08); }
+  .copy.did { border-color: var(--ok); color: var(--ok); }
+
+  pre.code { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: .86rem; line-height: 1.55; tab-size: 4; }
+  pre.code code { background: none; border: 0; padding: 0; font-size: inherit; }
+  .code .kw { color: var(--kw); } .code .str { color: var(--str); } .code .cm { color: var(--cm); font-style: italic; }
+  .code .ty { color: var(--ty); } .code .num { color: var(--num); } .code .mac { color: var(--mac); } .code .lt { color: var(--lt); }
+  .code-cap { font-size: .8rem; color: var(--muted); margin-top: -4px; }
+
+  /* Theory points */
+  .theory { display: grid; gap: 0; }
+  .tp { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .tp:first-child { border-top: 0; padding-top: 4px; }
+  .tp h4 { margin: 0; font-size: 1.05rem; font-weight: 600; display: flex; gap: 10px; align-items: baseline; text-wrap: balance; }
+  .tp h4 .n { flex: none; font-family: var(--font-mono); font-size: .78rem; font-weight: 500; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; line-height: 1.5; }
+  .tp h4 code { font-size: .92em; }
+  .tp > p { max-width: 70ch; color: var(--fg); }
+  .tp pre.code { font-size: .82rem; }
+  .tq { display: grid; gap: 8px; background: var(--surface-2); border-radius: 10px; padding: 12px 14px; border-left: 3px solid var(--accent); }
+  .tq .tq-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+  .tq .tq-q { margin: 0; font-weight: 500; max-width: 68ch; }
+  .tq details { background: var(--surface); }
+  .tq details > summary { padding: 9px 14px; font-size: .9rem; }
+  .tq details .inner { padding: 0 14px 12px; }
+  .tq details .inner p { margin: 0; font-size: .95rem; }
+
+  .question { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; display: grid; gap: 8px; }
+  .question p { font-size: 1.05rem; font-weight: 500; }
+  .question ol { font-size: 1.02rem; }
+
+  details { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+  details > summary { list-style: none; cursor: pointer; padding: 12px 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; flex: none; margin-left: 2px; }
+  details[open] > summary::before { transform: rotate(45deg); }
+  details > summary small { font-weight: 400; color: var(--muted); margin-left: auto; font-size: .82rem; }
+  details .inner { padding: 0 16px 16px; display: grid; gap: 12px; }
+  details .inner p { max-width: 68ch; }
+  details.answer { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
+  .extra { background: var(--surface-2); border: 1px dashed var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+  .extra h4 { margin: 0; font-size: .95rem; font-weight: 600; }
+
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .done-toggle { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+  .done-toggle input { width: 18px; height: 18px; accent-color: var(--ok); margin: 0; }
+  .done-toggle.on { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .nav { display: flex; gap: 8px; }
+  .nav button { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; font-weight: 500; }
+  .nav button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button:disabled { opacity: .45; cursor: default; }
+
+  .finish { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 14px 16px; font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Rust 14 Ngày</h1>
+      <p>Mỗi ngày học một chương trong <a href="https://github.com/hoangchungk53qx1/rust_playground" target="_blank" rel="noopener">rust_playground</a>: đọc phần lý thuyết, trả lời câu hỏi nhỏ sau mỗi điểm, chạy code, rồi làm câu hỏi tổng hợp. Tự trả lời trước, mở phần trả lời sau cùng.</p>
+    </div>
+    <div class="progress">
+      <div class="row"><span>Tiến độ</span><span><strong id="doneCount">0</strong> / 14 ngày</span></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="cal">
+      <div class="week">
+        <h2>Tuần 1 <span>Nền tảng và ownership</span></h2>
+        <div class="grid" id="week1"></div>
+      </div>
+      <div class="week">
+        <h2>Tuần 2 <span>Trait, iterator, dự án</span></h2>
+        <div class="grid" id="week2"></div>
+      </div>
+      <div class="legend">
+        <span class="l-active"><i></i>Đang xem</span>
+        <span class="l-today"><i></i>Hôm nay</span>
+        <span class="l-done"><i></i>Đã xong</span>
+      </div>
+      <button class="reset" id="resetBtn" type="button"></button>
+    </aside>
+
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+</div>
+
+<script>
+// ---------- Nội dung 14 ngày ----------
+// Mỗi ngày: chương/bài tập cần đọc, lệnh chạy, đoạn code trích từ repo, một câu hỏi, gợi ý, đáp án, phần thử thêm.
+const REPO = 'https://github.com/hoangchungk53qx1/rust_playground/blob/main/';
+const DAYS = [
+  {
+    day: 1, tag: 'Chương 1', title: 'Biến, kiểu số và chuyện tràn số',
+    goal: 'Hiểu immutable mặc định, shadowing, và vì sao Rust bắt bạn nói rõ muốn xử lý tràn số thế nào.',
+    theory: [
+      { h: 'Biến bất biến mặc định, muốn đổi phải ghi <code>mut</code>',
+        p: 'Trong Rust, <code>let x = 5;</code> tạo một biến không gán lại được. Đây là lựa chọn có chủ đích: phần lớn biến trong một chương trình chỉ được gán một lần, nên để "đổi được" thành ngoại lệ mà bạn phải khai báo rõ. <code>let mut y = 10; y += 1;</code> là cách duy nhất để thay đổi giá trị.',
+        code: `let x = 5;
+let mut y = 10;
+y += 1;`,
+        q: 'Viết <code>let x = 5; x = 6;</code> thì compiler nói gì?',
+        a: 'Lỗi <code>E0384: cannot assign twice to immutable variable `x`</code>, kèm gợi ý "consider making this binding mutable: `mut x`". Compiler Rust gần như luôn kèm cách sửa, hãy tập đọc đến cuối thông báo.' },
+      { h: 'Shadowing: khai báo lại cùng tên bằng <code>let</code>',
+        p: 'Viết <code>let</code> lần nữa với cùng tên sẽ tạo một biến mới che biến cũ. Khác với <code>mut</code>, biến mới có thể mang kiểu khác hẳn. Dùng khi bạn biến đổi một giá trị qua vài bước mà không muốn nghĩ ra tên mới (<code>input</code> dạng chuỗi rồi <code>input</code> dạng số).',
+        code: `let spaces = "   ";
+let spaces = spaces.len(); // &str -> usize`,
+        q: 'Sau hai dòng trên, <code>spaces</code> có kiểu gì và giá trị bao nhiêu?',
+        a: '<code>usize</code>, giá trị 3. Biến cũ kiểu <code>&amp;str</code> vẫn tồn tại cho tới cuối scope nhưng không còn truy cập được bằng tên.' },
+      { h: 'Hằng số <code>const</code>',
+        p: 'Hằng phải ghi kiểu tường minh, đặt tên CHỮ_IN, và giá trị phải tính được lúc biên dịch. Khác với biến bất biến: biến <code>let</code> có thể nhận kết quả của một hàm chạy lúc runtime, còn <code>const</code> thì không.',
+        code: `const MAX_POINTS: u32 = 100_000; // dấu _ chỉ để dễ đọc`,
+        q: '<code>const N: usize = some_vec.len();</code> có hợp lệ không?',
+        a: 'Không. <code>len()</code> của một Vec chỉ biết lúc chạy, trong khi <code>const</code> cần biểu thức hằng. Compiler báo "cannot call non-const fn". Hằng số dùng cho thứ cố định như giới hạn, kích thước bộ đệm, hệ số.' },
+      { h: 'Kiểu số nguyên và tràn số',
+        p: 'Rust có <code>i8..i128</code> (có dấu), <code>u8..u128</code> (không dấu), <code>isize/usize</code> (theo kiến trúc máy, dùng làm chỉ số). Không có chuyện tự nâng kiểu: <code>u8 + i32</code> không biên dịch. Khi phép tính có thể vượt giới hạn, Rust buộc bạn chọn: <code>checked_*</code> trả Option, <code>saturating_*</code> kẹt ở biên, <code>wrapping_*</code> quay vòng.',
+        q: '<code>u8::MAX</code> bằng mấy, và <code>250u8.wrapping_add(10)</code> cho kết quả gì?',
+        a: '<code>u8::MAX</code> là 255. <code>250 + 10 = 260</code>, quay vòng theo 256 còn 4. Cùng phép đó với <code>checked_add</code> cho None, với <code>saturating_add</code> cho 255.' },
+      { h: 'Hàm và biểu thức: dòng cuối không có <code>;</code> là giá trị trả về',
+        p: 'Rust phân biệt biểu thức (có giá trị) và câu lệnh (không có). Một khối <code>{ ... }</code> là biểu thức, giá trị của nó là biểu thức cuối cùng không kết thúc bằng <code>;</code>. Vì vậy thân hàm <code>add</code> chỉ cần viết <code>a + b</code>. Thêm <code>;</code> là biến nó thành câu lệnh và khối trả về <code>()</code>.',
+        code: `fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+let squared = {
+    let t = 4;
+    t * t
+};`,
+        q: 'Thêm dấu <code>;</code> sau <code>a + b</code> trong <code>add</code>, compiler báo gì?',
+        a: '<code>E0308 mismatched types: expected `i32`, found `()`</code>, với chú thích "remove this semicolon to return this value". Kiểu <code>()</code> (unit) là giá trị của một khối không trả gì.' },
+      { h: 'Tuple, array, slice',
+        p: 'Tuple gom vài giá trị khác kiểu, truy cập bằng <code>.0 .1</code> hoặc destructure <code>let (a, b, c) = point;</code>. Array <code>[T; N]</code> có độ dài cố định nằm trên stack. Slice <code>&amp;[T]</code> là một "cửa sổ" nhìn vào một phần của array hay Vec, ghi bằng range <code>[1..3]</code> (nửa mở: lấy 1, 2, không lấy 3).',
+        code: `let numbers = [1, 2, 3, 4, 5];
+let part = &numbers[1..3];`,
+        q: '<code>part</code> chứa gì, và <code>&amp;numbers[1..=3]</code> thì khác gì?',
+        a: '<code>part</code> là <code>[2, 3]</code>. Dạng <code>1..=3</code> lấy luôn đầu cuối, cho <code>[2, 3, 4]</code>. Truy cập vượt biên (ví dụ <code>numbers[7]</code>) panic lúc chạy, không phải undefined behavior.' }
+    ],
+    files: ['src/chapters/c01_basics.rs'],
+    cmds: ['cargo run -- 1', 'cargo test c01'],
+    code: `let b: u8 = 255;
+println!("255u8 + 1 -> checked: {:?}", b.checked_add(1));
+println!("255u8 + 1 -> saturating: {}", b.saturating_add(1));
+println!("255u8 + 1 -> wrapping: {}", b.wrapping_add(1));`,
+    cap: 'c01_basics.rs, mục 4',
+    question: [
+      'Ba dòng println phía trên in ra giá trị gì?',
+      'Nếu thay bằng <code>b + 1</code> thì điều gì xảy ra khi chạy debug (<code>cargo run</code>) và khi chạy release (<code>cargo run --release</code>)?'
+    ],
+    hint: 'u8 chỉ chứa 0..=255. Ba họ hàm checked / saturating / wrapping là ba cách nói với compiler "tôi biết phép này có thể tràn, và đây là cách tôi muốn xử lý".',
+    answer: [
+      { p: 'Kết quả: <code>None</code>, <code>255</code>, <code>0</code>. <code>checked_add</code> trả <code>Option</code> và cho None khi tràn; <code>saturating_add</code> kẹt ở giá trị lớn nhất; <code>wrapping_add</code> quay vòng về 0.' },
+      { p: 'Với <code>b + 1</code>: vì b là hằng biết ngay lúc biên dịch, rustc thường bắt luôn bằng lint <code>arithmetic_overflow</code> và từ chối biên dịch. Nếu giá trị chỉ biết lúc chạy (ví dụ đọc từ người dùng), bản debug sẽ panic với thông báo "attempt to add with overflow", còn bản release lặng lẽ quay vòng thành 0. Hai hành vi khác nhau giữa debug và release là lý do project dùng ba hàm tường minh thay vì dấu cộng trần.' }
+    ],
+    extra: [
+      { p: 'Dòng <code>let spaces = spaces.len();</code> hợp lệ dù đổi kiểu từ <code>&amp;str</code> sang <code>usize</code>. Thử viết <code>let mut spaces = "   "; spaces = spaces.len();</code> và đọc lỗi compiler: shadowing tạo biến mới, còn gán lại thì phải cùng kiểu.' }
+    ]
+  },
+  {
+    day: 2, tag: 'Chương 2', title: 'match thử theo thứ tự và guard',
+    goal: 'Nắm cách match duyệt các nhánh từ trên xuống, guard if, và loop trả về giá trị.',
+    theory: [
+      { h: '<code>if</code> là biểu thức',
+        p: 'Vì <code>if</code> có giá trị, bạn gán thẳng nó vào biến thay cho toán tử ba ngôi. Điều kiện phải là <code>bool</code> thật (không có chuyện số 0 là false). Hai nhánh phải cùng kiểu vì biến nhận kết quả chỉ có một kiểu.',
+        code: `let parity = if n % 2 == 0 { "chẵn" } else { "lẻ" };`,
+        q: 'Viết <code>let p = if n &gt; 0 { "dương" } else { 0 };</code> thì sao?',
+        a: 'Lỗi <code>E0308: `if` and `else` have incompatible types</code>: nhánh đầu là <code>&amp;str</code>, nhánh sau là số nguyên. Nếu thật sự cần hai kiểu khác nhau, đó là dấu hiệu bạn cần một enum (ngày 5).' },
+      { h: '<code>loop</code> trả về giá trị và nhãn vòng lặp',
+        p: '<code>loop</code> chạy vô hạn tới khi <code>break</code>. Đặc biệt, <code>break giá_trị</code> làm cả vòng lặp trở thành biểu thức. Với vòng lồng, đặt nhãn <code>\'outer:</code> rồi <code>break \'outer</code> để thoát đúng vòng mình muốn.',
+        code: `let result = loop {
+    counter += 1;
+    if counter == 10 { break counter * 2; }
+};
+
+'outer: for i in 1..=5 {
+    for j in 1..=5 {
+        if i * j == 12 { found = Some((i, j)); break 'outer; }
+    }
+}`,
+        q: 'Nếu thay <code>break \'outer</code> bằng <code>break</code> thường, <code>found</code> cuối cùng bằng gì?',
+        a: '<code>break</code> thường chỉ thoát vòng <code>j</code>, vòng <code>i</code> tiếp tục và ghi đè <code>found</code> mỗi khi gặp tích bằng 12: (3,4) rồi (4,3). Kết quả cuối là <code>Some((4, 3))</code> thay vì <code>Some((3, 4))</code>.' },
+      { h: '<code>while</code> và <code>while let</code>',
+        p: '<code>while điều_kiện</code> quen thuộc. <code>while let Some(x) = iter_or_pop()</code> lặp chừng nào pattern còn khớp, rất tiện khi rút dần phần tử từ một stack hay nhận tin từ channel.',
+        code: `let mut stack = vec![1, 2, 3];
+while let Some(top) = stack.pop() {
+    println!("pop được: {top}");
+}`,
+        q: 'Vòng trên in ra thứ tự nào và dừng khi nào?',
+        a: 'In 3, 2, 1 vì <code>pop</code> lấy từ cuối Vec. Dừng khi <code>pop</code> trả <code>None</code>, tức Vec rỗng. Không cần kiểm tra <code>is_empty()</code> riêng.' },
+      { h: '<code>for</code> trên range và iterator',
+        p: '<code>for x in 1..=5</code> duyệt range. <code>for (i, name) in names.iter().enumerate()</code> cho cả chỉ số và phần tử. <code>.rev()</code> đảo chiều. Không có vòng for kiểu C với biến đếm thủ công; mọi thứ là iterator (ngày 11 đi sâu hơn).',
+        code: `for i in (1..=5).rev() { print!("{i} "); }
+for (i, name) in names.iter().enumerate() { println!("#{i}: {name}"); }`,
+        q: '<code>(1..5).rev()</code> và <code>(1..=5).rev()</code> in ra khác nhau thế nào?',
+        a: '<code>1..5</code> không gồm 5 nên in 4 3 2 1. <code>1..=5</code> in 5 4 3 2 1. Dấu <code>=</code> trong range luôn là chỗ dễ nhầm, hãy thử trong đầu trước khi chạy.' },
+      { h: '<code>match</code> phải phủ hết mọi trường hợp',
+        p: '<code>match</code> so một giá trị với nhiều pattern theo thứ tự, chạy nhánh đầu tiên khớp. Compiler bắt bạn phủ hết mọi giá trị có thể (exhaustive); <code>_</code> là nhánh "mọi thứ còn lại". Pattern có thể là hằng, range <code>9..=10</code>, tuple, và kèm guard <code>if</code>.',
+        code: `fn grade(score: u32) -> &'static str {
+    match score {
+        9..=10 => "giỏi",
+        7..=8 => "khá",
+        5..=6 => "trung bình",
+        _ => "yếu",
+    }
+}`,
+        q: 'Xoá nhánh <code>_ =&gt; "yếu"</code> thì compiler báo gì?',
+        a: '<code>E0004: non-exhaustive patterns: `0_u32..=4_u32` and `11_u32..=u32::MAX` not covered</code>. Compiler liệt kê chính xác những giá trị bạn quên. Đây là một trong những lý do Rust bắt được lỗi logic ngay lúc biên dịch.' }
+    ],
+    files: ['src/chapters/c02_control_flow.rs'],
+    cmds: ['cargo run -- 2', 'cargo test c02'],
+    code: `fn locate(p: (i32, i32)) -> &'static str {
+    match p {
+        (0, 0) => "gốc tọa độ",
+        (_, 0) => "trục hoành",
+        (0, _) => "trục tung",
+        (x, y) if x > 0 && y > 0 => "góc phần tư I",
+        _ => "chỗ khác",
+    }
+}`,
+    cap: 'c02_control_flow.rs',
+    question: [
+      '<code>locate((2, -5))</code> và <code>locate((0, 4))</code> trả về gì?',
+      'Nếu chuyển nhánh <code>(0, 0)</code> xuống cuối cùng (ngay trước <code>_</code>), compiler phản ứng thế nào?'
+    ],
+    hint: 'match thử từng nhánh theo thứ tự viết, dừng ở nhánh đầu tiên khớp. Guard <code>if x > 0 &amp;&amp; y > 0</code> chỉ được kiểm tra sau khi pattern <code>(x, y)</code> đã khớp.',
+    answer: [
+      { p: '<code>(2, -5)</code> cho "chỗ khác": không có số 0 nào, pattern <code>(x, y)</code> khớp nhưng guard thất bại vì y âm, nên rơi xuống <code>_</code>. <code>(0, 4)</code> cho "trục tung": nhánh <code>(_, 0)</code> không khớp vì y khác 0, tới <code>(0, _)</code> thì khớp.' },
+      { p: 'Đưa <code>(0, 0)</code> xuống cuối: <code>(_, 0)</code> ở trên đã nuốt mọi điểm có y bằng 0, nên <code>(0, 0)</code> không bao giờ chạy. Compiler cảnh báo <code>unreachable pattern</code>, và test <code>test_locate</code> sẽ fail vì <code>locate((0, 0))</code> giờ trả "trục hoành". Thứ tự nhánh là một phần của logic.' }
+    ],
+    extra: [
+      { p: 'Không chạy code, đoán xem <code>result</code> trong vòng <code>loop</code> bằng mấy, và cặp <code>(i, j)</code> mà vòng <code>\'outer</code> tìm được là gì. Rồi chạy <code>cargo run -- 2</code> để đối chiếu (20 và Some((3, 4))).' }
+    ]
+  },
+  {
+    day: 3, tag: 'Chương 3', title: 'Move là gì, và compiler nói gì khi bạn dùng lại',
+    goal: 'Thấy tận mắt lỗi E0382, hiểu vì sao i32 không gặp lỗi đó, và thứ tự Drop.',
+    theory: [
+      { h: 'Ba quy tắc ownership',
+        p: 'Mỗi giá trị có đúng một chủ sở hữu (owner). Tại một thời điểm chỉ có một owner. Owner ra khỏi scope thì giá trị bị giải phóng (drop). Ba câu này thay cho cả garbage collector lẫn <code>free()</code> thủ công: compiler biết chính xác chỗ nào chèn lời gọi giải phóng.',
+        q: 'Khi một <code>String</code> ra khỏi scope, ai gọi giải phóng bộ nhớ heap của nó?',
+        a: 'Compiler tự chèn lời gọi <code>drop</code> ở cuối scope lúc biên dịch. Không có runtime nào chạy ngầm, không có pause của GC, và bạn không thể quên free hay free hai lần.' },
+      { h: 'Copy và Move',
+        p: 'Kiểu nhỏ nằm hoàn toàn trên stack (số, bool, char, tuple của chúng) implement trait <code>Copy</code>: gán là sao chép, cả hai biến dùng tiếp. Kiểu giữ dữ liệu trên heap (String, Vec) không Copy: gán là <strong>move</strong>, biến cũ mất hiệu lực. Nhờ vậy không bao giờ có hai biến cùng chịu trách nhiệm giải phóng một vùng nhớ.',
+        code: `let a = 5;
+let b = a;          // Copy: a và b đều dùng được
+
+let s1 = String::from("xin chào");
+let s2 = s1;        // Move: s1 không dùng được nữa`,
+        q: 'Trong các kiểu <code>i32, bool, char, (i32, i32), String, Vec&lt;i32&gt;, &amp;str</code>, kiểu nào là Copy?',
+        a: '<code>i32, bool, char, (i32, i32), &amp;str</code> là Copy. <code>String</code> và <code>Vec</code> không, vì chúng sở hữu bộ nhớ heap. <code>&amp;str</code> Copy vì nó chỉ là tham chiếu (con trỏ + độ dài), không sở hữu dữ liệu.' },
+      { h: '<code>clone()</code>: sao chép sâu, có chủ đích',
+        p: 'Khi thật sự cần hai bản độc lập, gọi <code>.clone()</code>. Rust bắt bạn viết chữ clone ra để chi phí copy heap luôn hiện rõ trong code, thay vì ẩn trong một dấu bằng như C++.',
+        code: `let s3 = s2.clone();
+println!("{s2} {s3}"); // cả hai còn sống`,
+        q: 'Sau <code>let s2 = s1;</code> và sau <code>let s2 = s1.clone();</code>, bộ nhớ khác nhau thế nào?',
+        a: 'Sau move chỉ có một vùng heap, s2 trỏ vào nó, s1 vô hiệu. Sau clone có hai vùng heap với nội dung giống nhau, mỗi biến sở hữu một vùng. Clone tốn thời gian và bộ nhớ tỉ lệ với độ dài dữ liệu.' },
+      { h: 'Truyền vào hàm là move, trả về là trả lại quyền sở hữu',
+        p: 'Gọi <code>take_ownership(s)</code> với tham số kiểu <code>String</code> là move <code>s</code> vào hàm; hàm kết thúc thì giá trị bị drop, trừ khi hàm trả nó ra. Cách viết nhận rồi trả như <code>take_and_give_back</code> cồng kềnh, nên thực tế người ta mượn (ngày 4).',
+        code: `fn take_and_give_back(s: String) -> String {
+    s // trả quyền sở hữu ra ngoài
+}`,
+        q: 'Khi move một String vào hàm rồi trả ra, dữ liệu trên heap có bị copy không?',
+        a: 'Không. Move chỉ chuyển ba từ máy (con trỏ, độ dài, dung lượng) nằm trên stack. Dữ liệu heap đứng yên, chỉ đổi "ai chịu trách nhiệm". Move luôn rẻ, clone mới đắt.' },
+      { h: 'Trait <code>Drop</code> và thứ tự giải phóng',
+        p: 'Implement <code>Drop</code> để chạy code khi giá trị bị huỷ (đóng file, in log, trả khoá). Trong một scope, biến bị drop theo thứ tự ngược với lúc khai báo. Gọi <code>drop(x)</code> sớm cũng được: đó chỉ là một hàm nhận ownership và kết thúc ngay.',
+        code: `struct Resource(&'static str);
+impl Drop for Resource {
+    fn drop(&mut self) { println!("drop {}", self.0); }
+}
+{
+    let _x = Resource("A");
+    let _y = Resource("B");
+} // in "drop B" rồi "drop A"`,
+        q: 'Nếu đặt tên biến là <code>_</code> thay cho <code>_x</code>, tức <code>let _ = Resource("A");</code>, thì "drop A" in ra lúc nào?',
+        a: 'Ngay tại dòng đó. <code>_</code> không tạo binding nên giá trị bị drop lập tức, còn <code>_x</code> là một biến thật sống tới cuối scope. Khác biệt nhỏ này hay gây bất ngờ với lock guard ở chương 11.' }
+    ],
+    files: ['src/chapters/c03_ownership.rs'],
+    cmds: ['cargo run -- 3', 'cargo test c03'],
+    code: `let s = String::from("dữ liệu");
+take_ownership(s); // s bị move vào hàm và drop ở cuối hàm đó
+// println!("{s}"); // <- bỏ comment sẽ KHÔNG biên dịch được`,
+    cap: 'c03_ownership.rs, mục 3',
+    question: [
+      'Bỏ comment dòng println rồi chạy <code>cargo run -- 3</code>. Compiler báo lỗi gì, và nó chỉ vào quy tắc nào trong ba quy tắc ownership ghi ở đầu file?',
+      'Vì sao <code>let b = a;</code> với <code>a: i32</code> ở mục 1 không bị lỗi tương tự?'
+    ],
+    hint: 'Đọc kỹ phần "value moved here" và "value borrowed here after move" trong thông báo lỗi. Rồi xem trait nào i32 có mà String không có.',
+    answer: [
+      { p: 'Lỗi <code>error[E0382]: borrow of moved value: `s`</code>. Compiler chỉ đúng dòng <code>take_ownership(s)</code> là nơi giá trị bị move, và gợi ý <code>take_ownership(s.clone())</code> nếu bạn muốn giữ lại. Đây là quy tắc 2: tại một thời điểm chỉ có một owner. Sau khi move, owner là tham số của hàm, và nó bị drop khi hàm kết thúc. Biến s bên ngoài không còn trỏ vào gì hợp lệ.' },
+      { p: 'i32 implement trait <code>Copy</code>: gán là sao chép vài byte trên stack, cả hai biến đều sống. String giữ con trỏ tới heap, copy nông sẽ dẫn tới hai biến cùng giải phóng một vùng nhớ, nên Rust chọn move.' }
+    ],
+    extra: [
+      { p: 'Dự đoán thứ tự ba dòng in trong khối minh hoạ Drop (mục 5), rồi chạy đối chiếu: "sắp ra khỏi scope..." trước, sau đó B bị drop rồi mới tới A. Biến khai báo sau bị huỷ trước.' }
+    ]
+  },
+  {
+    day: 4, tag: 'Chương 4', title: 'Vì sao push sau khi mượn thì bị chặn',
+    goal: 'Hiểu quy tắc một &mut hoặc nhiều &, và NLL kết thúc phạm vi mượn ở lần dùng cuối.',
+    theory: [
+      { h: 'Tham chiếu <code>&amp;T</code> và <code>&amp;mut T</code>',
+        p: 'Mượn là dùng giá trị mà không lấy quyền sở hữu. <code>&amp;T</code> cho đọc, <code>&amp;mut T</code> cho sửa. Quy tắc cốt lõi: với cùng một dữ liệu, tại một thời điểm hoặc có bao nhiêu <code>&amp;T</code> cũng được, hoặc có đúng một <code>&amp;mut T</code>, không bao giờ cả hai. Quy tắc này chặn data race và lỗi "sửa trong khi đang duyệt" ngay lúc biên dịch.',
+        code: `let r1 = &s;
+let r2 = &s;          // nhiều & cùng lúc: OK
+
+let mut g = String::from("Xin chào");
+append(&mut g, "!");  // một &mut: OK`,
+        q: 'Viết <code>let a = &amp;mut g; let b = &amp;mut g; println!("{a} {b}");</code> thì lỗi gì?',
+        a: '<code>E0499: cannot borrow `g` as mutable more than once at a time</code>. Hai tham chiếu khả biến cùng sống là điều Rust cấm tuyệt đối. Bỏ dòng println thì lại hợp lệ, vì khi đó <code>a</code> đã hết được dùng trước khi <code>b</code> ra đời (xem NLL bên dưới).' },
+      { h: 'Tham chiếu không sở hữu nên không drop',
+        p: 'Hàm nhận <code>&amp;str</code> hay <code>&amp;String</code> chỉ nhìn vào dữ liệu. Khi hàm kết thúc, tham chiếu biến mất nhưng dữ liệu gốc còn nguyên vì owner vẫn ở bên ngoài. Đây là lý do <code>total_length(&amp;words)</code> ở chương 3 không làm <code>words</code> mất hiệu lực.',
+        code: `fn length(s: &str) -> usize {
+    s.len()
+} // s biến mất, chuỗi gốc vẫn sống`,
+        q: 'Hàm nên nhận <code>&amp;String</code> hay <code>&amp;str</code>? Vì sao?',
+        a: '<code>&amp;str</code>. Nó nhận được cả <code>&amp;String</code> (tự chuyển qua deref coercion), literal <code>"abc"</code>, và slice của chuỗi khác. <code>&amp;String</code> chỉ nhận đúng String. Nguyên tắc chung: tham số nhận kiểu mượn tổng quát nhất có thể (<code>&amp;str</code>, <code>&amp;[T]</code>).' },
+      { h: 'Phạm vi mượn kết thúc ở lần dùng cuối (NLL)',
+        p: 'Borrow checker không tính phạm vi mượn tới cuối khối <code>{}</code> mà tới dòng cuối cùng tham chiếu còn được dùng. Nhờ vậy, mượn bất biến xong rồi mượn khả biến trong cùng khối vẫn hợp lệ, miễn là hai lần mượn không chồng nhau về thời gian.',
+        q: 'Vì sao đoạn <code>let first = &amp;numbers[0]; println!("{first}"); numbers.push(4);</code> biên dịch được?',
+        a: 'Lần dùng cuối của <code>first</code> là dòng println. Sau đó mượn bất biến hết hiệu lực, nên <code>push</code> (cần <code>&amp;mut</code>) không chồng với nó. Câu hỏi tổng hợp hôm nay đảo hai dòng cuối để thấy điều ngược lại.' },
+      { h: 'Slice: mượn một phần dữ liệu',
+        p: '<code>&amp;str</code> và <code>&amp;[T]</code> là slice: một con trỏ cộng độ dài, trỏ vào một đoạn liên tục của String, Vec hay array. Không copy gì cả. <code>first_word</code> trả về slice của từ đầu nằm ngay trong chuỗi gốc, nên kết quả bị ràng buộc với chuỗi gốc.',
+        code: `fn first_word(s: &str) -> &str {
+    match s.as_bytes().iter().position(|&b| b == b' ') {
+        Some(i) => &s[..i],
+        None => s,
+    }
+}`,
+        q: 'Gọi <code>let w = first_word(&amp;sentence); sentence.clear(); println!("{w}");</code> thì sao?',
+        a: 'Không biên dịch: <code>clear()</code> cần <code>&amp;mut sentence</code> trong khi <code>w</code> (mượn bất biến từ sentence) còn được dùng ở println, lỗi E0502. Trong ngôn ngữ khác, đây là bug use-after-free lúc chạy; Rust biến nó thành lỗi biên dịch.' },
+      { h: 'Lifetime: nói cho compiler kết quả sống cùng ai',
+        p: 'Mỗi tham chiếu có một thời gian sống. Thường compiler tự suy ra (elision), nhưng khi hàm nhận hai tham chiếu và trả một tham chiếu, nó không biết kết quả gắn với đầu vào nào, nên bạn ghi <code>\'a</code>. Struct chứa tham chiếu cũng phải khai báo lifetime để không trỏ vào dữ liệu đã huỷ.',
+        code: `fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() >= y.len() { x } else { y }
+}
+
+struct Quote<'a> { content: &'a str }`,
+        q: 'Gọi <code>longer(&amp;a, &amp;b)</code> với <code>a</code> sống lâu và <code>b</code> chỉ sống trong một khối con. Kết quả được dùng tới đâu?',
+        a: 'Chỉ trong khối mà <code>b</code> còn sống. <code>\'a</code> được chọn là phần giao của hai thời gian sống, tức bằng của <code>b</code>. Dù lúc chạy kết quả có thể trỏ vào <code>a</code>, compiler không biết điều đó nên lấy trường hợp an toàn nhất. Đó chính là lý do code chương 4 đặt println bên trong khối.' }
+    ],
+    files: ['src/chapters/c04_borrowing.rs'],
+    cmds: ['cargo run -- 4', 'cargo test c04'],
+    code: `let mut numbers = vec![1, 2, 3];
+let first = &numbers[0];
+println!("phần tử đầu = {first}"); // lần dùng cuối của first
+numbers.push(4); // giờ mượn khả biến mới hợp lệ`,
+    cap: 'c04_borrowing.rs, mục 3',
+    question: [
+      'Đoạn này biên dịch được. Nếu chuyển dòng println xuống sau <code>numbers.push(4)</code> thì compiler báo gì?',
+      'Về mặt trực giác chỉ là "đọc một số", vậy Rust đang bảo vệ bạn khỏi chuyện gì?'
+    ],
+    hint: 'Nghĩ xem Vec làm gì khi push mà dung lượng đã đầy. Và nhớ rằng <code>first</code> là một địa chỉ bộ nhớ, không phải một bản sao của số 1.',
+    answer: [
+      { p: 'Lỗi <code>error[E0502]: cannot borrow `numbers` as mutable because it is also borrowed as immutable</code>. Mượn bất biến <code>first</code> giờ kéo dài tới dòng println ở dưới, chồng lên <code>push</code> cần mượn khả biến.' },
+      { p: 'push có thể cấp phát lại bộ đệm và chuyển toàn bộ phần tử sang vùng nhớ mới. Khi đó <code>first</code> trỏ vào vùng nhớ cũ đã giải phóng (dangling pointer), đọc nó là undefined behavior trong C/C++. Rust loại bỏ lỗi này ngay lúc biên dịch. NLL (non-lexical lifetimes) là lý do bản gốc vẫn chạy: phạm vi mượn kết thúc ở lần dùng cuối của <code>first</code>, không phải cuối khối.' }
+    ],
+    extra: [
+      { p: 'Xoá <code>\'a</code> trong chữ ký <code>longer</code> và đọc lỗi E0106. Hàm có hai tham chiếu đầu vào, compiler không đoán được kết quả gắn với cái nào, nên bạn phải nói. Với <code>first_word(s: &amp;str) -&gt; &amp;str</code> thì không cần vì chỉ có một đầu vào (quy tắc elision).' }
+    ]
+  },
+  {
+    day: 5, tag: 'Chương 5', title: 'Enum mang dữ liệu và chữ ký nhận tham chiếu',
+    goal: 'Đọc enum có dữ liệu, format specifier, và hiểu vì sao hàm nhận &Command thay vì Command.',
+    theory: [
+      { h: 'Struct và khối <code>impl</code>',
+        p: 'Struct gom các trường có tên. Hành vi viết trong <code>impl</code>: method nhận <code>&amp;self</code> (đọc), <code>&amp;mut self</code> (sửa) hoặc <code>self</code> (tiêu thụ). Hàm không có <code>self</code> gọi là hàm liên kết, dùng như constructor: <code>Rectangle::square(25)</code>. <code>Self</code> là tên viết tắt của kiểu đang impl.',
+        code: `impl Rectangle {
+    fn square(side: u32) -> Self { Self { width: side, height: side } }
+    fn area(&self) -> u32 { self.width * self.height }
+    fn scale(&mut self, factor: u32) { self.width *= factor; self.height *= factor; }
+}`,
+        q: 'Khai báo <code>let rect = Rectangle::square(2);</code> (không <code>mut</code>) rồi gọi <code>rect.scale(2)</code> thì sao?',
+        a: 'Lỗi <code>E0596: cannot borrow `rect` as mutable, as it is not declared as mutable</code>. <code>scale</code> cần <code>&amp;mut self</code>, mà chỉ biến <code>mut</code> mới cho mượn khả biến. Chữ ký method nói cho người gọi biết nó có sửa dữ liệu hay không.' },
+      { h: 'Tuple struct, unit struct và <code>#[derive]</code>',
+        p: 'Tuple struct có trường không tên: <code>struct Color(u8, u8, u8)</code>, truy cập bằng <code>.0</code>. Unit struct không có trường nào, dùng làm "nhãn kiểu". <code>#[derive(Debug, Clone, Copy, PartialEq)]</code> bảo compiler tự sinh các trait phổ biến; không derive thì <code>{:?}</code>, <code>==</code>, <code>.clone()</code> đều không có.',
+        code: `#[derive(Debug, Clone, Copy, PartialEq)]
+struct Rectangle { width: u32, height: u32 }
+
+struct Color(u8, u8, u8); // không derive gì`,
+        q: 'Vì sao code in <code>color.0, color.1, color.2</code> từng cái thay vì <code>{:?}</code> cả <code>color</code>?',
+        a: 'Vì <code>Color</code> không derive <code>Debug</code>, nên <code>println!("{:?}", color)</code> không biên dịch (E0277: doesn\'t implement Debug). Thêm <code>#[derive(Debug)]</code> là xong. Hãy quen với việc hầu như struct nào cũng derive Debug.' },
+      { h: 'Enum mang dữ liệu',
+        p: 'Enum của Rust là kiểu "một trong các khả năng", và mỗi biến thể có thể mang dữ liệu riêng: không có gì (<code>Quit</code>), tuple (<code>Write(String)</code>), hay struct (<code>Move { x, y }</code>). Một giá trị <code>Command</code> luôn là đúng một biến thể. Đây là công cụ mô hình hoá mạnh nhất của Rust, và <code>Option</code>, <code>Result</code> cũng chỉ là enum.',
+        code: `enum Command {
+    Quit,
+    Move { x: i32, y: i32 },
+    Write(String),
+    ChangeColor(u8, u8, u8),
+}`,
+        q: 'Kích thước của một giá trị <code>Command</code> phụ thuộc vào biến thể lớn nhất hay biến thể đang chứa?',
+        a: 'Biến thể lớn nhất, ở đây là <code>Write(String)</code>. Thông thường còn thêm một tag để biết đang là biến thể nào, nhưng với Command thì <code>size_of::&lt;Command&gt;()</code> bằng đúng 24, bằng String: compiler giấu tag vào khoảng giá trị không dùng của String (niche optimization). Mọi giá trị Command đều cùng kích thước nên xếp vào Vec được. Nếu một biến thể quá to, người ta bọc nó trong Box (ngày 13).' },
+      { h: '<code>if let</code> và <code>let else</code>',
+        p: 'Khi chỉ quan tâm một nhánh, <code>if let Some(n) = maybe { ... }</code> gọn hơn match. <code>let Some(n) = maybe else { return; };</code> bóc giá trị ra biến <code>n</code> dùng cho phần còn lại của hàm, nhánh else bắt buộc thoát (return, break, continue, panic).',
+        code: `if let Some(n) = maybe {
+    println!("có {n}");
+}
+
+let Some(n) = maybe else { return; };
+println!("n = {n}"); // n: i32, đã bóc khỏi Option`,
+        q: 'Trong <code>let else</code>, nếu nhánh else chỉ viết <code>println!("không có")</code> mà không return thì sao?',
+        a: 'Lỗi biên dịch: nhánh else của <code>let else</code> phải "diverge", tức không bao giờ tiếp tục xuống dòng dưới. Nếu không, <code>n</code> sẽ không có giá trị ở dòng tiếp theo. Compiler báo <code>E0308: `else` clause of `let...else` does not diverge</code>.' },
+      { h: 'Pattern nâng cao: <code>@</code>, <code>|</code>, destructuring',
+        p: '<code>x @ 1..=3</code> vừa kiểm tra range vừa gán giá trị vào <code>x</code>. <code>5 | 7</code> khớp một trong hai. Pattern struct <code>Point { x: 0, y }</code> vừa ràng buộc <code>x</code> bằng 0 vừa lấy <code>y</code> ra. Pattern dùng được ở match, if let, let, tham số hàm và vòng for.',
+        code: `match i {
+    x @ 1..=3 => format!("nhỏ ({x})"),
+    5 | 7 => String::from("năm hoặc bảy"),
+    _ => String::from("khác"),
+}
+
+match point {
+    Point { x: 0, y: 0 } => "gốc",
+    Point { x: 0, y } => "trục tung",
+    Point { x, y: 0 } => "trục hoành",
+    Point { x, y } => "chỗ khác",
+}`,
+        q: 'Với <code>Point { x: 0, y: 7 }</code>, nhánh nào chạy và vì sao không phải nhánh cuối dù nhánh cuối cũng khớp?',
+        a: 'Nhánh <code>Point { x: 0, y }</code>, với <code>y = 7</code>. match thử theo thứ tự và lấy nhánh đầu tiên khớp; nhánh cuối chỉ chạy khi mọi nhánh trước đều trượt. Cùng nguyên tắc với <code>locate</code> hôm ngày 2.' }
+    ],
+    files: ['src/chapters/c05_structs_enums.rs'],
+    cmds: ['cargo run -- 5', 'cargo test c05'],
+    code: `fn process(cmd: &Command) -> String {
+    match cmd {
+        Command::Quit => String::from("thoát chương trình"),
+        Command::Move { x, y } => format!("di chuyển tới ({x}, {y})"),
+        Command::Write(s) => format!("viết ra: {s}"),
+        Command::ChangeColor(r, g, b) => format!("đổi màu sang #{r:02X}{g:02X}{b:02X}"),
+    }
+}
+
+for cmd in &commands {
+    println!("{}", process(cmd));
+}`,
+    cap: 'c05_structs_enums.rs',
+    question: [
+      '<code>process(&amp;Command::ChangeColor(0, 128, 255))</code> in ra chuỗi gì? Phần <code>:02X</code> làm gì?',
+      'Nếu đổi chữ ký thành <code>fn process(cmd: Command)</code>, vòng <code>for cmd in &amp;commands</code> còn biên dịch được không? Vì sao?'
+    ],
+    hint: 'Duyệt <code>&amp;commands</code> cho ra từng <code>&amp;Command</code>. Enum <code>Command</code> không derive Copy, và biến thể <code>Write</code> chứa một String.',
+    answer: [
+      { p: 'In ra <code>đổi màu sang #0080FF</code>. <code>X</code> là hex chữ in hoa, <code>02</code> là đệm số 0 cho đủ hai chữ số, nên 0 thành 00 và 128 thành 80. Test <code>test_process</code> kiểm tra đúng chuỗi này.' },
+      { p: 'Không. <code>cmd</code> trong vòng lặp có kiểu <code>&amp;Command</code>, không khớp với <code>Command</code>. Dùng <code>*cmd</code> cũng không được vì sẽ move giá trị ra khỏi Vec đang được mượn (E0507). Bạn phải chọn: <code>process(cmd.clone())</code> (tốn copy String), hoặc <code>for cmd in commands</code> để tiêu thụ Vec, sau đó không dùng lại được <code>commands</code>. Nhận tham chiếu là lựa chọn rẻ và linh hoạt nhất, đó là lý do hầu hết hàm chỉ đọc đều nhận <code>&amp;T</code>.' }
+    ],
+    extra: [
+      { p: 'Trong match trên <code>Point { x: 0, y: 7 }</code>, đưa nhánh <code>Point { x, y }</code> lên đầu rồi biên dịch: ba nhánh còn lại bị cảnh báo unreachable, giống bài ngày 2. Hai bài khác nhau nhưng cùng một nguyên tắc.' }
+    ]
+  },
+  {
+    day: 6, tag: 'Bài tập 1, 2', title: 'Tự viết: count_primes và reverse_words',
+    goal: 'Ngày đầu tự viết code. Chạy ca kiểm thử, sửa tới khi toàn dấu ✓, rồi bỏ #[ignore] và chạy test.',
+    theory: [
+      { h: '<code>todo!()</code> và kiểu never <code>!</code>',
+        p: 'Mỗi bài tập là một hàm có thân <code>todo!("gợi ý")</code>. Macro này panic khi chạy, nhưng vẫn biên dịch dù hàm hứa trả <code>usize</code> hay <code>String</code>, vì <code>todo!()</code> có kiểu <code>!</code> (never): biểu thức không bao giờ trả về nên hợp với mọi kiểu. Nhờ đó bạn phác chữ ký trước, làm thân sau.',
+        code: `pub fn count_primes(n: u32) -> usize {
+    todo!("duyệt 2..=n, với mỗi số kiểm tra chia hết cho 2..=sqrt(x)")
+}`,
+        q: 'Ngoài <code>todo!()</code>, biểu thức nào khác có kiểu <code>!</code>?',
+        a: '<code>panic!()</code>, <code>unimplemented!()</code>, <code>return</code>, <code>break</code>, <code>continue</code>, <code>loop {}</code> không có break, và <code>std::process::exit()</code>. Đó là lý do <code>let Some(n) = x else { return };</code> hợp lệ: <code>return</code> có kiểu <code>!</code>.' },
+      { h: 'Quy trình làm một bài',
+        p: 'Chạy <code>cargo run -- ex N</code>: hàm <code>check</code> gọi bài của bạn với từng ca và in ✓ (đúng), ✗ (sai, kèm giá trị thật và mong đợi) hoặc … (còn todo). Khi toàn ✓, xoá dòng <code>#[ignore = "..."]</code> phía trên test tương ứng và chạy <code>cargo test exercise_N</code> để chốt.',
+        code: `#[test]
+#[ignore = "bài 1 chưa làm"]   // xoá dòng này khi làm xong
+fn exercise_1() {
+    assert_eq!(count_primes(10), 4);
+}`,
+        q: 'Hàm <code>check</code> làm gì để chương trình không sập khi bài còn <code>todo!()</code>?',
+        a: 'Nó dùng <code>panic::catch_unwind</code> để bắt panic của <code>todo!()</code> và đổi thành nhánh "chưa làm", đồng thời <code>panic::set_hook</code> với một hook rỗng để không in stack trace. Đây là kỹ thuật dành cho harness, code thường không bắt panic kiểu này.' },
+      { h: 'Chuỗi iterator cho bài 2: <code>split_whitespace</code>, <code>rev</code>, <code>collect</code>, <code>join</code>',
+        p: '<code>split_whitespace()</code> tách theo mọi khoảng trắng và bỏ phần rỗng. <code>rev()</code> đảo chiều một iterator hai đầu. <code>collect::&lt;Vec&lt;_&gt;&gt;()</code> gom vào Vec. <code>join(" ")</code> là method của slice <code>[&amp;str]</code>, nối lại thành String.',
+        code: `"hoc rust moi ngay".split_whitespace()   // "hoc", "rust", "moi", "ngay"
+    .rev()                                 // "ngay", "moi", "rust", "hoc"
+    .collect::<Vec<_>>()                   // Vec<&str>
+    .join(" ")                             // "ngay moi rust hoc"`,
+        q: 'Vì sao không gọi <code>.join(" ")</code> thẳng trên iterator mà phải <code>collect</code> trước?',
+        a: 'Vì <code>join</code> được định nghĩa cho slice (<code>[&amp;str]</code>, <code>[String]</code>), không có trên trait Iterator trong std. Phải gom vào Vec rồi mới join. Thư viện ngoài như itertools có <code>.join()</code> cho iterator, nhưng project này chỉ dùng std.' },
+      { h: 'Bài 1: range, <code>filter</code>, <code>take_while</code>, <code>all</code>, <code>count</code>',
+        p: 'Một số x là nguyên tố nếu không chia hết cho ước nào từ 2 tới căn bậc hai. <code>(2..).take_while(|d| d * d &lt;= x)</code> sinh các ước cần thử và dừng đúng lúc. <code>.all(|d| x % d != 0)</code> trả true nếu mọi ước đều không chia hết. Bọc ngoài bằng <code>(2..=n).filter(...).count()</code>.',
+        q: 'Với x = 10, <code>take_while(|d| d * d &lt;= x)</code> cho ra những d nào?',
+        a: 'd = 2 (4 ≤ 10) và d = 3 (9 ≤ 10); tới d = 4 thì 16 &gt; 10 nên dừng. Với x = 2 hoặc 3, iterator rỗng và <code>all</code> trên iterator rỗng trả true, nên 2 và 3 được tính là nguyên tố đúng như mong đợi.' }
+    ],
+    files: ['src/exercises.rs'],
+    cmds: ['cargo run -- ex 1', 'cargo run -- ex 2', 'cargo test exercise_2'],
+    code: `// Bài 2 (chương 4): đảo ngược thứ tự các từ trong câu.
+//   "hoc rust moi ngay" -> "ngay moi rust hoc"
+pub fn reverse_words(sentence: &str) -> String {
+    todo!("split_whitespace + rev + join")
+}`,
+    cap: 'exercises.rs',
+    question: [
+      'Viết <code>reverse_words</code> bằng một chuỗi iterator duy nhất, không dùng vòng for.',
+      'Vì sao dùng <code>split(\' \')</code> thay cho <code>split_whitespace()</code> sẽ làm ca kiểm thử <code>reverse_words("")</code> thất bại?'
+    ],
+    hint: 'Gợi ý trong <code>todo!</code> đã là thứ tự các bước. <code>rev()</code> cần iterator hai chiều, và <code>join</code> là method của slice, nên phải <code>collect</code> thành Vec trước.',
+    answer: [
+      { code: `pub fn reverse_words(sentence: &str) -> String {
+    sentence.split_whitespace().rev().collect::<Vec<_>>().join(" ")
+}` },
+      { p: '<code>"".split(\' \')</code> cho ra một phần tử là chuỗi rỗng, join lại vẫn là <code>""</code> nên ca này thực ra vẫn qua, nhưng <code>"hoc  rust"</code> (hai dấu cách) sẽ sinh phần tử rỗng ở giữa và cho kết quả sai. <code>split_whitespace</code> bỏ qua mọi khoảng trắng thừa và cho iterator rỗng với chuỗi rỗng, nên an toàn hơn.' },
+      { p: 'Bài 1, một cách viết theo kiểu iterator:' },
+      { code: `pub fn count_primes(n: u32) -> usize {
+    (2..=n)
+        .filter(|&x| (2..).take_while(|d| d * d <= x).all(|d| x % d != 0))
+        .count()
+}` },
+      { p: 'Sau khi ba ca đều ✓, xoá dòng <code>#[ignore = "bài 1 chưa làm"]</code> rồi chạy <code>cargo test exercise_1</code>.' }
+    ],
+    extra: [
+      { p: 'Chạy <code>cargo clippy</code>. Nếu bạn viết bằng vòng for và biến đếm, clippy thường gợi ý một cách viết iterator ngắn hơn. Đọc gợi ý đó như một bài học miễn phí.' }
+    ]
+  },
+  {
+    day: 7, tag: 'Chương 6', title: 'entry API và dấu * khó hiểu',
+    goal: 'Dùng HashMap đúng cách, hiểu vì sao có dấu *, và vì sao phải sort trước khi in.',
+    theory: [
+      { h: '<code>Vec&lt;T&gt;</code>: mảng động trên heap',
+        p: '<code>push</code>, <code>extend</code> thêm phần tử; <code>v[i]</code> truy cập và panic nếu vượt biên; <code>v.get(i)</code> trả <code>Option</code> nên an toàn hơn. <code>sort</code>, <code>dedup</code> (bỏ trùng liền kề, nên sort trước), <code>retain</code> (giữ phần tử thoả điều kiện). Vec mọc gấp đôi dung lượng khi đầy, có thể dời toàn bộ dữ liệu, điều này liên quan trực tiếp tới bài ngày 4.',
+        code: `let mut v = vec![3, 1];
+v.extend([4, 1, 5]);
+println!("{:?} {:?}", v.get(0), v.get(99)); // Some(3) None
+v.sort(); v.dedup();                          // [1, 3, 4, 5]
+v.retain(|&x| x != 4);                        // [1, 3, 5]`,
+        q: 'Khi nào nên dùng <code>v[i]</code>, khi nào nên dùng <code>v.get(i)</code>?',
+        a: '<code>v[i]</code> khi bạn chắc chắn chỉ số hợp lệ (ví dụ trong vòng <code>for i in 0..v.len()</code>) và muốn code gọn; panic ở đây là bug thật cần lộ ra. <code>v.get(i)</code> khi chỉ số đến từ bên ngoài (người dùng, file) và "không có" là trường hợp bình thường cần xử lý.' },
+      { h: '<code>String</code> và <code>&amp;str</code>, UTF-8',
+        p: '<code>String</code> sở hữu, co giãn được; <code>&amp;str</code> là slice chỉ đọc. Chuỗi là UTF-8: một ký tự tiếng Việt có dấu chiếm 2 hoặc 3 byte, nên <code>len()</code> đếm byte, <code>chars().count()</code> đếm ký tự, và không có <code>s[0]</code>. Nối chuỗi: <code>push_str</code>, <code>format!</code>, hoặc <code>String + &amp;str</code>.',
+        code: `let mut s = String::from("Xin");
+s.push(' ');
+s.push_str("chào");
+let full = s.clone() + " Rust"; // String + &str
+for c in "chào".chars() { print!("[{c}]"); }`,
+        q: '<code>"chào".len()</code> và <code>"chào".chars().count()</code> bằng mấy?',
+        a: '5 và 4. Chữ "à" (U+00E0) mã hoá thành 2 byte UTF-8. Nếu cần cắt chuỗi, cắt tại biên ký tự (<code>char_indices</code>) hoặc dùng <code>chars().take(n)</code>; <code>&amp;s[0..3]</code> rơi vào giữa một ký tự sẽ panic.' },
+      { h: '<code>HashMap</code> và entry API',
+        p: 'Bảng băm khoá-giá trị, tra cứu O(1) trung bình. <code>insert</code> ghi đè, <code>get</code> trả <code>Option&lt;&amp;V&gt;</code>. <code>entry(k).or_insert(v)</code> là cách idiomatic cho "nếu chưa có thì chèn, rồi cho tôi tham chiếu khả biến tới giá trị", gói trọn mẫu đếm tần suất trong một dòng. Thứ tự duyệt HashMap là ngẫu nhiên.',
+        code: `fn word_count(text: &str) -> HashMap<&str, usize> {
+    let mut counts = HashMap::new();
+    for word in text.split_whitespace() {
+        *counts.entry(word).or_insert(0) += 1;
+    }
+    counts
+}`,
+        q: '<code>word_count</code> trả <code>HashMap&lt;&amp;str, usize&gt;</code> với khoá mượn từ <code>text</code>. Điều đó ràng buộc gì với người gọi?',
+        a: 'Map chỉ sống được khi <code>text</code> còn sống, vì mỗi khoá là slice trỏ vào text. Compiler tự suy lifetime này (một tham chiếu vào, một ra). Nếu muốn map độc lập, dùng <code>HashMap&lt;String, usize&gt;</code> với <code>word.to_string()</code>, đổi chi phí cấp phát lấy sự tự do.' },
+      { h: '<code>HashSet</code> và <code>BTreeMap</code>',
+        p: '<code>HashSet</code> là tập hợp không trùng, có <code>intersection</code>, <code>union</code>, <code>difference</code>. <code>BTreeMap</code> giống HashMap nhưng luôn giữ khoá theo thứ tự tăng, chậm hơn một chút (O(log n)). <code>.collect()</code> gom iterator vào bất kỳ collection nào trong số này, chỉ cần ghi kiểu đích.',
+        code: `let a: HashSet<i32> = [1, 2, 3, 4].into_iter().collect();
+let b: HashSet<i32> = [3, 4, 5].into_iter().collect();
+let common: Vec<_> = a.intersection(&b).copied().collect(); // 3, 4 (thứ tự tuỳ)
+
+let mut bt = BTreeMap::new();
+bt.insert("z", 26); bt.insert("a", 1); // in ra {"a": 1, "z": 26}`,
+        q: 'Khi nào chọn <code>BTreeMap</code> thay <code>HashMap</code>?',
+        a: 'Khi bạn cần duyệt theo thứ tự khoá, lấy khoá nhỏ nhất/lớn nhất, hoặc truy vấn một khoảng khoá (<code>range(..)</code>); hoặc khi output cần ổn định giữa các lần chạy mà không muốn sort thủ công. Còn lại dùng HashMap vì nhanh hơn.' },
+      { h: 'Ownership khi duyệt collection',
+        p: '<code>for x in &amp;v</code> mượn, cho <code>&amp;T</code>, v dùng lại được. <code>for x in &amp;mut v</code> cho <code>&amp;mut T</code> để sửa tại chỗ. <code>for x in v</code> gọi <code>into_iter()</code>, move toàn bộ Vec vào vòng lặp và v biến mất sau đó. Cùng ba lựa chọn này áp dụng cho <code>.iter()</code>, <code>.iter_mut()</code>, <code>.into_iter()</code>.',
+        code: `let words = vec![String::from("một"), String::from("hai")];
+for w in &words { println!("{w}"); }   // mượn
+for w in words { println!("{w}"); }    // move: words hết dùng được`,
+        q: 'Sau vòng <code>for w in words {}</code>, gọi <code>words.len()</code> được không?',
+        a: 'Không, lỗi E0382 "borrow of moved value". Vec đã bị move vào iterator và từng String được move ra <code>w</code> rồi drop ở cuối mỗi lần lặp. Nếu còn cần Vec, viết <code>for w in &amp;words</code>. Đây là lỗi phổ biến nhất ở tuần đầu học Rust.' }
+    ],
+    files: ['src/chapters/c06_collections.rs'],
+    cmds: ['cargo run -- 6', 'cargo test c06'],
+    code: `let mut scores: HashMap<String, u32> = HashMap::new();
+scores.insert("An".to_string(), 8);
+scores.insert("Bình".to_string(), 9);
+
+*scores.entry("An".to_string()).or_insert(0) += 2;
+scores.entry("Chi".to_string()).or_insert(7);
+
+let mut pairs: Vec<_> = scores.iter().collect();
+pairs.sort(); // HashMap không có thứ tự -> sort để in ổn định`,
+    cap: 'c06_collections.rs, phần HashMap',
+    question: [
+      'Sau các dòng trên, điểm của An và Chi là bao nhiêu?',
+      'Vì sao cần dấu <code>*</code> trước <code>scores.entry(...)</code>? Và vì sao code phải <code>sort()</code> trước khi in HashMap?'
+    ],
+    hint: 'Đọc kiểu trả về của <code>or_insert</code> trong tài liệu: nó không trả giá trị, nó trả một tham chiếu khả biến tới giá trị.',
+    answer: [
+      { p: 'An = 10 (8 có sẵn, <code>or_insert(0)</code> không chèn gì vì khoá đã tồn tại, rồi cộng 2). Chi = 7 (chưa có nên chèn 7).' },
+      { p: '<code>or_insert</code> trả <code>&amp;mut u32</code>. Dấu <code>*</code> deref tham chiếu đó để <code>+= 2</code> tác động lên giá trị trong map. Không có <code>*</code> thì bạn đang cộng vào một tham chiếu, compiler từ chối. HashMap sắp phần tử theo hash, và hash seed đổi ngẫu nhiên mỗi lần chạy chương trình, nên in trực tiếp sẽ ra thứ tự khác nhau giữa các lần. Sort cho output ổn định; nếu luôn cần thứ tự theo khoá thì dùng <code>BTreeMap</code> như cuối chương.' }
+    ],
+    extra: [
+      { p: 'Với <code>full = "Xin chào Rust"</code>, <code>full.len()</code> là 14 còn <code>full.chars().count()</code> là 13, vì "à" chiếm 2 byte UTF-8. Thử viết <code>full[0]</code> và đọc lỗi: String không cho index bằng số vì một chỉ số byte có thể rơi vào giữa một ký tự.' }
+    ]
+  },
+  {
+    day: 8, tag: 'Chương 7', title: 'Hai dấu ? trong reciprocal',
+    goal: 'Theo dõi đường đi của lỗi qua ?, map_err, và lỗi tự định nghĩa.',
+    theory: [
+      { h: '<code>Option&lt;T&gt;</code>: có hoặc không, thay cho null',
+        p: '<code>Option</code> là enum hai biến thể <code>Some(T)</code> và <code>None</code>. Vì nó là kiểu riêng, bạn không thể vô tình dùng một giá trị "có thể rỗng" như một giá trị thật; compiler buộc bạn bóc nó ra. Các cách bóc an toàn: <code>unwrap_or(mặc định)</code>, <code>unwrap_or_else(|| tính)</code>, <code>map(|x| ...)</code>, <code>and_then(|x| ...)</code>, hoặc match / if let.',
+        code: `let v = vec![10, 20, 30];
+v.get(9).copied().unwrap_or(-1);                  // -1
+v.first().map(|x| x * 100).unwrap_or(0);          // 1000
+v.first().copied().and_then(|x| x.checked_mul(1000)); // Some(10000)`,
+        q: 'Vì sao <code>v.get(9).copied().unwrap_or(-1)</code> cần <code>.copied()</code>?',
+        a: '<code>get</code> trả <code>Option&lt;&amp;i32&gt;</code> (tham chiếu vào Vec). <code>unwrap_or(-1)</code> cần giá trị mặc định cùng kiểu với bên trong Option, mà <code>-1</code> là <code>i32</code> chứ không phải <code>&amp;i32</code>. <code>copied()</code> biến <code>Option&lt;&amp;i32&gt;</code> thành <code>Option&lt;i32&gt;</code> (chỉ với kiểu Copy); với kiểu không Copy dùng <code>cloned()</code>.' },
+      { h: '<code>Result&lt;T, E&gt;</code>: thành công hoặc lỗi, lỗi là giá trị',
+        p: 'Rust không có exception. Hàm có thể thất bại trả <code>Result</code>: <code>Ok(giá_trị)</code> hoặc <code>Err(lỗi)</code>. Người gọi bắt buộc xử lý (compiler cảnh báo nếu bỏ qua Result). <code>"42".parse::&lt;i32&gt;()</code> là ví dụ đầu tiên bạn gặp.',
+        code: `match "abc".parse::<i32>() {
+    Ok(n) => println!("Ok({n})"),
+    Err(e) => println!("Err({e})"),
+}`,
+        q: '<code>"abc".parse::&lt;i32&gt;()</code> trả gì, và in ra <code>e</code> thấy gì?',
+        a: '<code>Err(ParseIntError)</code>, in ra "invalid digit found in string". Kiểu lỗi cụ thể của parse là <code>std::num::ParseIntError</code>, nó implement <code>Display</code> nên in được bằng <code>{}</code>.' },
+      { h: 'Toán tử <code>?</code>: thoát sớm khi lỗi',
+        p: '<code>biểu_thức?</code> trên một Result nghĩa là: nếu Ok thì lấy giá trị ra, nếu Err thì <code>return Err(lỗi.into())</code> ngay lập tức. Nó thay cho hàng chục dòng match lồng nhau và chỉ dùng được trong hàm trả Result (hoặc Option). Phần <code>.into()</code> gọi trait <code>From</code> để đổi kiểu lỗi nếu cần.',
+        code: `pub fn divide(a: f64, b: f64) -> Result<f64, CalcError> {
+    if b == 0.0 { Err(CalcError::DivideByZero) } else { Ok(a / b) }
+}
+
+let result = divide(1.0, n)?; // Err -> return luôn; Ok -> result: f64`,
+        q: 'Dùng <code>?</code> trong <code>fn main()</code> trả <code>()</code> thì sao, và sửa thế nào?',
+        a: 'Lỗi "the `?` operator can only be used in a function that returns `Result` or `Option`". Sửa bằng cách đổi chữ ký thành <code>fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt;</code> và kết thúc bằng <code>Ok(())</code>. Khi lỗi, chương trình in Debug của lỗi và thoát mã 1.' },
+      { h: 'Lỗi tự định nghĩa: enum + <code>Display</code> + <code>Error</code>',
+        p: 'Mỗi module thường có một enum liệt kê các cách thất bại. Derive <code>Debug</code> để in trong test, impl <code>Display</code> để có thông báo cho người dùng, và <code>impl std::error::Error for CalcError {}</code> (thân rỗng) để tương thích với <code>Box&lt;dyn Error&gt;</code> và các thư viện.',
+        code: `#[derive(Debug, PartialEq)]
+pub enum CalcError { DivideByZero, NotANumber(String) }
+
+impl fmt::Display for CalcError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            CalcError::DivideByZero => write!(f, "không thể chia cho 0"),
+            CalcError::NotANumber(s) => write!(f, "{s:?} không phải là số"),
+        }
+    }
+}
+impl std::error::Error for CalcError {}`,
+        q: 'Vì sao phải impl <code>Display</code> (và derive <code>Debug</code>) trước khi viết <code>impl std::error::Error for CalcError {}</code>?',
+        a: 'Vì <code>Error</code> khai báo <code>Debug + Display</code> là supertrait: kiểu nào muốn là Error phải có cả hai trước. Thiếu Display thì dòng impl Error báo "the trait bound `CalcError: Display` is not satisfied". Thân impl rỗng vì mọi method của Error đều có mặc định.' },
+      { h: 'Gom nhiều Result: <code>collect</code> vào <code>Result&lt;Vec&gt;</code> hoặc <code>filter_map</code>',
+        p: 'Hai chiến lược khi xử lý một lô dữ liệu có thể hỏng. <code>collect::&lt;Result&lt;Vec&lt;T&gt;, E&gt;&gt;()</code>: gặp lỗi đầu tiên là dừng và trả lỗi đó, "một hỏng thì cả lô hỏng". <code>filter_map(|s| s.parse().ok())</code>: bỏ qua phần hỏng, giữ phần tốt.',
+        code: `let good: Result<Vec<i32>, _> = ["1", "2", "3"].iter().map(|s| s.parse::<i32>()).collect(); // Ok([1,2,3])
+let bad:  Result<Vec<i32>, _> = ["1", "x", "3"].iter().map(|s| s.parse::<i32>()).collect(); // Err(...)
+let valid: Vec<i32> = ["1", "x", "3"].iter().filter_map(|s| s.parse().ok()).collect();      // [1, 3]`,
+        q: 'Trong trường hợp <code>bad</code>, phần tử <code>"3"</code> có được parse không?',
+        a: 'Không. <code>collect</code> vào Result dừng ngay khi iterator cho ra Err đầu tiên tại <code>"x"</code>; phần tử sau không được chạm tới vì iterator lười. Đây là lý do bạn luôn nhận đúng lỗi đầu tiên, không phải lỗi cuối.' },
+      { h: 'Khi nào <code>unwrap</code>, khi nào <code>panic!</code>',
+        p: '<code>unwrap()</code> và <code>expect("lý do")</code> panic nếu gặp None/Err. Chúng hợp lý trong test, prototype, hay khi bạn đã chứng minh được giá trị chắc chắn có (ví dụ vừa kiểm tra <code>is_empty()</code>). Trong code thật, lỗi có thể xảy ra thì trả Result để người gọi quyết định.',
+        q: 'Code chương 4 có <code>text.split(\'.\').next().expect("có ít nhất 1 câu")</code>. Vì sao expect ở đây chấp nhận được?',
+        a: 'Vì <code>split</code> luôn cho ra ít nhất một phần tử (với chuỗi rỗng là một mảnh rỗng), nên <code>next()</code> không thể là None. Chuỗi trong expect ghi lại lý lẽ đó cho người đọc sau. Nguyên tắc: expect kèm lý do, và lý do phải là một điều bạn chứng minh được.' }
+    ],
+    files: ['src/chapters/c07_errors.rs'],
+    cmds: ['cargo run -- 7', 'cargo test c07'],
+    code: `pub fn reciprocal(s: &str) -> Result<f64, CalcError> {
+    let n: f64 = s
+        .parse()
+        .map_err(|_| CalcError::NotANumber(s.to_string()))?;
+    let result = divide(1.0, n)?;
+    Ok(result)
+}`,
+    cap: 'c07_errors.rs',
+    question: [
+      '<code>reciprocal("0")</code> và <code>reciprocal("xyz")</code> trả về gì? Trong mỗi trường hợp, dấu <code>?</code> nào kích hoạt return sớm?',
+      'Vì sao dòng parse cần <code>.map_err(...)</code> trước <code>?</code>, còn dòng <code>divide</code> thì không?'
+    ],
+    hint: 'So kiểu lỗi của <code>s.parse::&lt;f64&gt;()</code> với kiểu lỗi mà hàm hứa trả về. Dấu <code>?</code> chỉ tự chuyển kiểu lỗi khi có <code>impl From</code> tương ứng.',
+    answer: [
+      { p: '<code>"0"</code>: parse thành công cho 0.0, qua dấu <code>?</code> thứ nhất; <code>divide(1.0, 0.0)</code> trả <code>Err(DivideByZero)</code>, dấu <code>?</code> thứ hai return sớm. Kết quả <code>Err(CalcError::DivideByZero)</code>. <code>"xyz"</code>: parse thất bại, <code>map_err</code> đổi thành <code>NotANumber("xyz")</code>, dấu <code>?</code> thứ nhất return ngay. Test <code>test_reciprocal</code> kiểm tra đúng hai ca này.' },
+      { p: 'parse trả <code>Result&lt;f64, ParseFloatError&gt;</code> nhưng hàm hứa <code>Result&lt;f64, CalcError&gt;</code>. Dấu <code>?</code> gọi <code>From::from</code> để đổi kiểu lỗi, mà không có <code>impl From&lt;ParseFloatError&gt; for CalcError</code>, nên phải tự đổi bằng map_err. <code>divide</code> đã trả đúng <code>CalcError</code> nên <code>?</code> dùng thẳng.' }
+    ],
+    extra: [
+      { p: 'Ở mục 4, <code>collect::&lt;Result&lt;Vec&lt;i32&gt;, _&gt;&gt;()</code> dừng ngay ở lỗi đầu tiên, còn <code>filter_map(|s| s.parse().ok())</code> bỏ qua phần hỏng. Hai hành vi này là hai câu trả lời cho câu hỏi "một phần tử hỏng thì cả lô hỏng, hay chỉ bỏ phần tử đó?". Bài 4 ngày mai dùng cách thứ nhất.' }
+    ]
+  },
+  {
+    day: 9, tag: 'Bài tập 3, 4', title: 'Tự viết: first_unique_char và parse_list',
+    goal: 'Áp dụng HashMap và collect vào Result. Hai bài này gói trọn chương 6 và 7.',
+    theory: [
+      { h: 'Bài 3: đếm tần suất rồi duyệt lại theo thứ tự gốc',
+        p: 'Mẫu hai lượt: lượt một đếm số lần xuất hiện của mỗi ký tự vào <code>HashMap&lt;char, usize&gt;</code> bằng entry API (ngày 7); lượt hai duyệt lại chuỗi gốc theo đúng thứ tự và dừng ở ký tự đầu tiên có số đếm bằng 1. Không duyệt map ở lượt hai vì map không giữ thứ tự.',
+        code: `let mut counts = HashMap::new();
+for c in s.chars() {
+    *counts.entry(c).or_insert(0) += 1;
+}
+s.chars().find(|c| counts[c] == 1)`,
+        q: '<code>counts[c]</code> (index trực tiếp vào HashMap) panic khi nào, và ở đây có an toàn không?',
+        a: 'Panic khi khoá không tồn tại. Ở đây an toàn vì lượt hai chỉ duyệt các ký tự của chính <code>s</code>, mà mọi ký tự đó đều đã được đếm ở lượt một. Nếu không chắc, dùng <code>counts.get(c) == Some(&amp;1)</code>.' },
+      { h: '<code>chars()</code> và <code>bytes()</code>',
+        p: '<code>s.chars()</code> cho từng ký tự Unicode (<code>char</code>, 4 byte), <code>s.bytes()</code> cho từng byte UTF-8 (<code>u8</code>). Bài này cần so sánh ký tự nên dùng <code>chars()</code>; dùng <code>bytes()</code> sẽ tách "à" thành hai byte vô nghĩa.',
+        q: 'Với chuỗi "chào", <code>chars().count()</code> và <code>bytes().count()</code> lần lượt bằng mấy?',
+        a: '4 và 5. Nếu <code>first_unique_char("chào")</code> dùng bytes, kết quả sẽ là một byte lẻ của "à", không thể biểu diễn thành char hợp lệ. Luôn dùng <code>chars()</code> khi nghĩ về "ký tự".' },
+      { h: 'Bài 4: <code>split</code>, <code>trim</code>, <code>parse</code>, <code>map_err</code>',
+        p: 'Tách theo dấu phẩy, <code>trim()</code> bỏ khoảng trắng hai đầu mỗi mảnh, rồi <code>parse::&lt;i32&gt;()</code>. Lỗi parse có kiểu <code>ParseIntError</code> trong khi bài yêu cầu <code>Err(String)</code> chứa mảnh hỏng, nên <code>map_err(|_| p.to_string())</code> đổi kiểu lỗi. Đây là bài ngày 8 áp dụng thật.',
+        code: `s.split(',')
+    .map(|p| p.trim())
+    .map(|p| p.parse::<i32>().map_err(|_| p.to_string()))
+    .collect()`,
+        q: '<code>" 2".parse::&lt;i32&gt;()</code> (có khoảng trắng đầu) trả gì?',
+        a: '<code>Err</code>: parse không bỏ khoảng trắng, "invalid digit found in string". Vì vậy phải <code>trim()</code> trước, và ca test <code>"1, 2,3"</code> tồn tại để bắt ai quên bước này.' },
+      { h: '<code>collect</code> vào <code>Result</code> và <code>Option</code>',
+        p: '<code>collect()</code> đủ thông minh để gom <code>Iterator&lt;Item = Result&lt;T, E&gt;&gt;</code> thành <code>Result&lt;Vec&lt;T&gt;, E&gt;</code>, và <code>Iterator&lt;Item = Option&lt;T&gt;&gt;</code> thành <code>Option&lt;Vec&lt;T&gt;&gt;</code>. Kiểu đích được suy từ chữ ký hàm hoặc chú thích <code>let x: Result&lt;Vec&lt;_&gt;, _&gt; = ...</code>.',
+        q: 'Collect một iterator gồm <code>Some(1), None, Some(3)</code> vào <code>Option&lt;Vec&lt;i32&gt;&gt;</code> cho gì?',
+        a: '<code>None</code>. Một None là cả lô None, giống như một Err là cả lô Err. Muốn giữ phần có giá trị thì dùng <code>flatten()</code> hoặc <code>filter_map</code>, cho <code>vec![1, 3]</code>.' }
+    ],
+    files: ['src/exercises.rs'],
+    cmds: ['cargo run -- ex 3', 'cargo run -- ex 4', 'cargo test exercise_3 exercise_4'],
+    code: `// Bài 4 (chương 7): parse chuỗi "a,b,c" thành Vec<i32>.
+//   Nếu có phần tử không phải số -> trả Err với phần tử hỏng đầu tiên.
+pub fn parse_list(s: &str) -> Result<Vec<i32>, String> {
+    todo!("split(',') + trim + parse, dùng ? hoặc collect::<Result<_,_>>()")
+}`,
+    cap: 'exercises.rs',
+    question: [
+      'Viết <code>parse_list</code> bằng <code>collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()</code>. Với <code>"1,x,3"</code>, giá trị bên trong Err là gì?',
+      'Trong <code>first_unique_char</code>, sau khi đếm tần suất bằng HashMap, vì sao phải duyệt lại <code>s.chars()</code> thay vì duyệt map để tìm ký tự đầu tiên?'
+    ],
+    hint: 'Bài 4: map mỗi mảnh thành <code>Result&lt;i32, String&gt;</code> rồi để collect gom lại. Bài 3: nhớ bài ngày 7 về thứ tự của HashMap.',
+    answer: [
+      { code: `pub fn parse_list(s: &str) -> Result<Vec<i32>, String> {
+    s.split(',')
+        .map(|p| p.trim())
+        .map(|p| p.parse::<i32>().map_err(|_| p.to_string()))
+        .collect()
+}` },
+      { p: 'Err chứa <code>"x"</code>: collect vào Result dừng ở lỗi đầu tiên và trả nguyên lỗi đó. Kiểu đích <code>Result&lt;Vec&lt;i32&gt;, String&gt;</code> được suy ra từ chữ ký hàm nên không cần ghi lại ở collect.' },
+      { code: `use std::collections::HashMap;
+
+pub fn first_unique_char(s: &str) -> Option<char> {
+    let mut counts = HashMap::new();
+    for c in s.chars() {
+        *counts.entry(c).or_insert(0) += 1;
+    }
+    s.chars().find(|c| counts[c] == 1)
+}` },
+      { p: 'HashMap không giữ thứ tự chèn, nên duyệt map không biết ký tự nào xuất hiện trước. Duyệt lại chuỗi gốc giữ đúng thứ tự, và <code>find</code> dừng ở ký tự đầu tiên có số đếm là 1. Với "swiss" kết quả là Some(\'w\').' }
+    ],
+    extra: [
+      { p: 'Thử <code>parse_list("")</code>. Kết quả là <code>Err("")</code> vì <code>"".split(\',\')</code> cho một mảnh rỗng. Có nên coi chuỗi rỗng là <code>Ok(vec![])</code> không? Test không quy định, nên đây là quyết định thiết kế của bạn. Thêm một ca test cho lựa chọn của mình.' }
+    ]
+  },
+  {
+    day: 10, tag: 'Chương 8', title: 'Vì sao phải Box<dyn Summary>',
+    goal: 'Phân biệt generic (impl Trait) và trait object (dyn Trait), hiểu kích thước kiểu lúc biên dịch.',
+    theory: [
+      { h: 'Generics và trait bound',
+        p: 'Hàm <code>largest&lt;T&gt;</code> dùng cho mọi kiểu T, nhưng thân hàm so sánh và copy phần tử, nên phải ràng buộc <code>T: PartialOrd + Copy</code>. Compiler sinh một bản hàm riêng cho mỗi T thực tế (monomorphization), nên generic không tốn chi phí lúc chạy.',
+        code: `fn largest<T: PartialOrd + Copy>(list: &[T]) -> Option<T> {
+    let mut it = list.iter();
+    let mut max = *it.next()?;
+    for &x in it {
+        if x > max { max = x; }
+    }
+    Some(max)
+}`,
+        q: 'Bỏ <code>Copy</code> khỏi bound, dòng nào lỗi và vì sao?',
+        a: 'Dòng <code>*it.next()?</code> và <code>for &amp;x in it</code>: deref một <code>&amp;T</code> để lấy T ra là move khỏi tham chiếu, chỉ được phép khi T là Copy. Lỗi E0507 "cannot move out of a shared reference". Cách sửa không cần Copy: làm việc với <code>&amp;T</code> và trả <code>Option&lt;&amp;T&gt;</code>.' },
+      { h: 'Trait: tập hành vi, có method mặc định',
+        p: 'Trait giống interface: liệt kê các method mà một kiểu phải có. Method có thể có thân mặc định (<code>short_title</code>), kiểu impl có thể giữ mặc định hoặc override. Một kiểu impl bao nhiêu trait cũng được, và bạn impl được trait của mình cho kiểu của std (ví dụ <code>impl Summary for String</code>).',
+        code: `trait Summary {
+    fn summarize(&self) -> String;                 // bắt buộc
+    fn short_title(&self) -> String {              // mặc định
+        format!("(mặc định) {}", self.summarize())
+    }
+}
+impl Summary for Tweet {
+    fn summarize(&self) -> String { format!("@{}: {}", self.username, self.content) }
+}`,
+        q: '<code>Tweet</code> không viết <code>short_title</code>. Gọi <code>tweet.short_title()</code> có được không, cho kết quả gì?',
+        a: 'Được, dùng bản mặc định, cho "(mặc định) @chi: hi". Bản mặc định gọi <code>self.summarize()</code>, tức method mặc định có thể dựa vào method bắt buộc. <code>Article</code> override nên trả thẳng title.' },
+      { h: '<code>impl Trait</code> ở tham số và ở giá trị trả về',
+        p: 'Ở tham số, <code>fn notify(item: &amp;impl Summary)</code> là cách viết gọn của generic <code>fn notify&lt;T: Summary&gt;(item: &amp;T)</code>. Ở giá trị trả về, <code>-&gt; impl Iterator&lt;Item = u32&gt;</code> nghĩa là "trả một kiểu nào đó thoả trait này", dùng khi kiểu thật quá dài hoặc không đặt tên được.',
+        code: `fn notify(item: &impl Summary) { println!("Tin mới! {}", item.summarize()); }
+
+fn make_iterator(n: u32) -> impl Iterator<Item = u32> {
+    (0..n).map(|x| x * x)
+}`,
+        q: 'Vì sao <code>make_iterator</code> không ghi kiểu trả về cụ thể?',
+        a: 'Kiểu thật là <code>Map&lt;Range&lt;u32&gt;, [closure]&gt;</code>, mà closure là kiểu vô danh không viết ra được. <code>impl Iterator</code> giấu chi tiết đó, và người gọi vẫn dùng mọi adapter bình thường. Khác với <code>Box&lt;dyn Iterator&gt;</code>, cách này không cấp phát heap và vẫn là static dispatch.' },
+      { h: 'Trait object <code>dyn Trait</code> và dynamic dispatch',
+        p: 'Khi cần trộn nhiều kiểu khác nhau trong một collection, generic không đủ (một Vec chỉ có một T). <code>Box&lt;dyn Summary&gt;</code> là con trỏ tới "một thứ gì đó impl Summary", kèm bảng hàm (vtable) để gọi đúng <code>summarize</code> lúc chạy. Chậm hơn static dispatch một chút, đổi lại linh hoạt.',
+        code: `let feed: Vec<Box<dyn Summary>> = vec![Box::new(article), Box::new(tweet)];
+for item in &feed { println!("{}", item.summarize()); }`,
+        q: 'Sau dòng tạo <code>feed</code>, còn dùng được <code>article</code> không?',
+        a: 'Không. <code>Box::new(article)</code> move article vào Box, Box vào Vec. Nếu còn cần, clone trước (Article phải derive Clone) hoặc để Vec giữ tham chiếu <code>Vec&lt;&amp;dyn Summary&gt;</code>, khi đó không cần Box vì tham chiếu đã là con trỏ.' },
+      { h: 'Các trait chuẩn: <code>Display</code>, <code>PartialOrd</code>, <code>Default</code>',
+        p: 'Impl <code>Display</code> để <code>{}</code> và <code>.to_string()</code> hoạt động. Derive <code>PartialOrd</code> để dùng <code>&lt; &gt;</code>; với struct nó so sánh từng trường theo thứ tự khai báo. <code>Default</code> cho giá trị mặc định qua <code>Money::default()</code>, derive được nếu mọi trường đều có Default, hoặc tự impl như trong chương.',
+        code: `#[derive(Debug, PartialEq, PartialOrd)]
+struct Money { amount: i64, currency: &'static str }
+
+impl Display for Money {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.amount, self.currency)
+    }
+}`,
+        q: 'Với derive <code>PartialOrd</code>, <code>Money { amount: 1, currency: "VND" }</code> so với <code>Money { amount: 1, currency: "USD" }</code> ra sao?',
+        a: 'So <code>amount</code> trước: bằng nhau, nên chuyển sang <code>currency</code>: "VND" &gt; "USD" theo thứ tự chuỗi. Derive so theo thứ tự khai báo trường, nên khi thiết kế struct cần so sánh, hãy đặt trường quan trọng nhất lên đầu, hoặc tự impl nếu logic phức tạp hơn.' }
+    ],
+    files: ['src/chapters/c08_traits.rs'],
+    cmds: ['cargo run -- 8', 'cargo test c08'],
+    code: `// Trait object: nhiều kiểu khác nhau trong cùng một Vec (dynamic dispatch).
+let feed: Vec<Box<dyn Summary>> = vec![Box::new(article), Box::new(tweet)];
+for item in &feed {
+    println!("  * {}", item.summarize());
+}
+
+// impl Summary ở tham số = generic ngắn gọn (static dispatch).
+fn notify(item: &impl Summary) {
+    println!("Tin mới! {}", item.summarize());
+}`,
+    cap: 'c08_traits.rs',
+    question: [
+      'Vì sao không viết được <code>Vec&lt;dyn Summary&gt;</code> mà phải bọc trong <code>Box</code>?',
+      '<code>notify(&amp;impl Summary)</code> và một phiên bản nhận <code>&amp;dyn Summary</code> khác nhau ở điểm gì khi biên dịch và khi chạy?'
+    ],
+    hint: 'Article có hai String, Tweet cũng hai String nhưng kiểu khác. Hỏi compiler: một phần tử của Vec chiếm bao nhiêu byte?',
+    answer: [
+      { p: '<code>dyn Summary</code> là kiểu không có kích thước cố định lúc biên dịch (unsized): nó có thể là Article, Tweet, hay bất kỳ kiểu nào sẽ impl Summary sau này. Vec cần mọi phần tử cùng kích thước để tính địa chỉ. <code>Box&lt;dyn Summary&gt;</code> là một con trỏ "béo" gồm địa chỉ dữ liệu và địa chỉ bảng hàm (vtable), luôn 16 byte, nên xếp vào Vec được.' },
+      { p: '<code>impl Summary</code> là generic viết gọn: compiler sinh một bản <code>notify</code> riêng cho Article và một bản cho Tweet (monomorphization), gọi hàm trực tiếp, có thể inline, nhưng mỗi lời gọi chỉ nhận một kiểu cố định. <code>&amp;dyn Summary</code> chỉ có một bản hàm, mỗi lần gọi <code>summarize</code> phải tra vtable lúc chạy, chậm hơn một chút nhưng cho phép trộn kiểu trong cùng một collection như <code>feed</code>.' }
+    ],
+    extra: [
+      { p: '<code>Tweet.short_title()</code> in "(mặc định) @chi: hi" vì Tweet không override, còn Article override trả về title. Và <code>largest::&lt;i32&gt;(&amp;[])</code> trả None nhờ dấu <code>?</code> trên <code>it.next()</code>: toán tử ? dùng được với Option, không chỉ Result.' }
+    ]
+  },
+  {
+    day: 11, tag: 'Chương 9', title: 'Iterator vô hạn mà không treo máy',
+    goal: 'Hiểu iterator lười, tự cài trait Iterator, và ba loại closure Fn / FnMut / FnOnce.',
+    theory: [
+      { h: 'Closure bắt biến môi trường: <code>Fn</code>, <code>FnMut</code>, <code>FnOnce</code>',
+        p: 'Closure là hàm vô danh có thể dùng biến xung quanh. Compiler tự chọn cách bắt: chỉ đọc thì mượn <code>&amp;</code> (closure là <code>Fn</code>), có sửa thì mượn <code>&amp;mut</code> (<code>FnMut</code>, biến closure phải <code>mut</code>), có tiêu thụ thì move (<code>FnOnce</code>). Từ khoá <code>move</code> buộc closure sở hữu mọi biến nó dùng, cần thiết khi đưa closure sang thread.',
+        code: `let factor = 3;
+let multiply = |x: i32| x * factor;        // Fn: mượn factor
+
+let mut counter = 0;
+let mut increment = || { counter += 1; counter }; // FnMut
+
+let name = String::from("Rust");
+let greet = move || format!("Xin chào, {name}!"); // sở hữu name`,
+        q: 'Sau khi tạo <code>greet</code> với <code>move</code>, viết <code>println!("{name}")</code> có được không?',
+        a: 'Không, E0382: <code>name</code> đã bị move vào closure. Với kiểu Copy như <code>factor</code> thì <code>move</code> chỉ copy và biến gốc vẫn dùng được. Thử bỏ <code>mut</code> trước <code>increment</code>: lỗi "cannot borrow as mutable" vì gọi FnMut cần <code>&amp;mut</code> closure.' },
+      { h: 'Closure làm tham số: generic với bound <code>Fn</code>',
+        p: 'Mỗi closure có kiểu riêng, nên hàm nhận closure dùng generic <code>F: Fn(i32) -&gt; i32</code>. Bound ghi rõ kiểu tham số và kiểu trả về. Compiler sinh bản riêng cho mỗi closure được truyền, không có chi phí gọi gián tiếp.',
+        code: `fn apply_twice<F: Fn(i32) -> i32>(x: i32, f: F) -> i32 {
+    f(f(x))
+}
+apply_twice(5, |x| x + 1); // 7
+apply_twice(5, |x| x * 2); // 20`,
+        q: 'Truyền <code>|x| { counter += 1; x }</code> (sửa biến ngoài) vào <code>apply_twice</code> được không?',
+        a: 'Không. Closure đó là <code>FnMut</code>, không thoả bound <code>Fn</code>. Compiler báo <code>E0594: cannot assign to `counter`, as it is a captured variable in a `Fn` closure</code>. Muốn nhận cả closure có sửa, đổi bound thành <code>F: FnMut</code> và khai báo <code>mut f</code>.' },
+      { h: 'Iterator lười: adapter và consumer',
+        p: 'Các adapter như <code>map</code>, <code>filter</code>, <code>take</code>, <code>zip</code> chỉ tạo ra một iterator mới, chưa tính gì. Chỉ khi gặp consumer (<code>collect</code>, <code>sum</code>, <code>count</code>, <code>for</code>, <code>find</code>, <code>fold</code>) chuỗi mới chạy, và chạy từng phần tử một qua toàn bộ chuỗi. Nhờ đó không có Vec trung gian và iterator vô hạn vẫn dùng được.',
+        code: `let even_squares: Vec<i32> = v.iter()
+    .filter(|&&x| x % 2 == 0)
+    .map(|&x| x * x)
+    .collect();`,
+        q: 'Viết một dòng <code>v.iter().map(|x| x * 2);</code> rồi không làm gì tiếp. Chuyện gì xảy ra?',
+        a: 'Không có gì được tính, và compiler cảnh báo "unused `Map` that must be used: iterators are lazy and do nothing unless consumed". Muốn chạy phải collect, sum, hay for.' },
+      { h: 'Các adapter hay dùng',
+        p: '<code>zip</code> ghép hai iterator thành cặp; <code>chain</code> nối tiếp; <code>enumerate</code> kèm chỉ số; <code>skip</code>/<code>take</code>/<code>step_by</code> cắt; <code>flat_map</code> và <code>flatten</code> làm phẳng; <code>windows(n)</code> cửa sổ trượt chồng nhau, <code>chunks(n)</code> cắt khúc rời; <code>fold</code> gộp dần về một giá trị. <code>sort_by_key</code> trên Vec sắp theo khoá rút ra từ phần tử.',
+        code: `names.iter().zip(ages.iter()).map(|(n, a)| format!("{n}({a})"));
+(0..10).step_by(3);          // 0, 3, 6, 9
+v[..4].windows(2);           // [1,2] [2,3] [3,4]
+v[..7].chunks(3);            // [1,2,3] [4,5,6] [7]
+v.iter().take(4).fold(String::new(), |mut acc, x| { acc.push_str(&x.to_string()); acc });`,
+        q: '<code>v[..4].windows(2)</code> và <code>v[..4].chunks(2)</code> khác nhau thế nào với v = [1,2,3,4,...]?',
+        a: '<code>windows(2)</code> cho [1,2], [2,3], [3,4]: cửa sổ trượt từng bước một, các cửa sổ chồng nhau. <code>chunks(2)</code> cho [1,2], [3,4]: cắt rời, không chồng, khúc cuối có thể ngắn hơn.' },
+      { h: 'Tự cài <code>Iterator</code>: chỉ cần <code>next</code>',
+        p: 'Impl trait <code>Iterator</code> cho struct của bạn chỉ yêu cầu khai báo <code>type Item</code> và viết <code>fn next(&amp;mut self) -&gt; Option&lt;Item&gt;</code>. Mọi adapter và consumer (<code>take</code>, <code>find</code>, <code>collect</code>, cả vòng <code>for</code>) tự có. <code>Fibonacci</code> trong chương là một dãy vô hạn về mặt lý thuyết nhưng lười nên dùng được.',
+        code: `impl Iterator for Fibonacci {
+    type Item = u64;
+    fn next(&mut self) -> Option<u64> {
+        let current = self.current;
+        let upcoming = self.current.checked_add(self.next)?;
+        self.current = self.next;
+        self.next = upcoming;
+        Some(current)
+    }
+}`,
+        q: 'Vì sao <code>next</code> nhận <code>&amp;mut self</code> chứ không phải <code>&amp;self</code>?',
+        a: 'Vì mỗi lần gọi phải tiến trạng thái (current, next) lên một bước. Iterator về bản chất là một con trỏ di chuyển; không sửa được trạng thái thì không thể "tiếp theo". Đây cũng là lý do <code>for</code> cần iterator sở hữu hoặc <code>&amp;mut</code>.' },
+      { h: '<code>iter()</code>, <code>iter_mut()</code>, <code>into_iter()</code> và chuyện hai dấu <code>&amp;</code>',
+        p: '<code>v.iter()</code> cho <code>&amp;T</code>, <code>v.iter_mut()</code> cho <code>&amp;mut T</code>, <code>v.into_iter()</code> move và cho <code>T</code>. <code>filter</code> lại truyền tham chiếu tới item cho closure, nên với <code>v.iter()</code> closure nhận <code>&amp;&amp;i32</code>; pattern <code>|&amp;&amp;x|</code> bóc hai lớp để lấy số. <code>map</code> truyền thẳng item nên chỉ cần <code>|&amp;x|</code>.',
+        q: 'Trong <code>v.iter().filter(|x| *x % 2 == 1)</code>, <code>x</code> có kiểu gì và vì sao chỉ cần một dấu <code>*</code>?',
+        a: '<code>x: &amp;&amp;i32</code>. Một dấu <code>*</code> cho <code>&amp;i32</code>, và toán tử <code>%</code> được impl cho <code>&amp;i32</code> nên biểu thức hợp lệ. Viết <code>**x</code> cũng đúng. Rust tự deref trong nhiều ngữ cảnh (gọi method, so sánh), nhưng với pattern thì bạn phải ghi rõ.' }
+    ],
+    files: ['src/chapters/c09_iterators.rs'],
+    cmds: ['cargo run -- 9', 'cargo test c09'],
+    code: `impl Iterator for Fibonacci {
+    type Item = u64;
+
+    fn next(&mut self) -> Option<u64> {
+        let current = self.current;
+        let upcoming = self.current.checked_add(self.next)?; // dừng khi tràn u64
+        self.current = self.next;
+        self.next = upcoming;
+        Some(current)
+    }
+}
+
+println!("{:?}", Fibonacci::new().find(|&x| x > 1000));`,
+    cap: 'c09_iterators.rs',
+    question: [
+      '<code>Fibonacci::new().find(|&amp;x| x &gt; 1000)</code> trả về gì? Dãy này vô hạn, vì sao chương trình không treo?',
+      'Dấu <code>?</code> trong <code>next</code> làm gì khi phép cộng tràn u64? So với <code>self.current + self.next</code> thì khác gì?'
+    ],
+    hint: 'Iterator chỉ chạy khi có ai gọi <code>next</code>. Đếm xem <code>find</code> gọi <code>next</code> bao nhiêu lần rồi dừng. Dãy: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, ...',
+    answer: [
+      { p: '<code>Some(1597)</code>. <code>find</code> gọi <code>next</code> từng lần, kiểm tra điều kiện, và dừng ngay khi gặp số đầu tiên lớn hơn 1000. Không có chỗ nào tạo ra "toàn bộ dãy", chỉ có 18 lời gọi next. Đó là nghĩa của iterator lười: <code>take(10)</code> ở dòng trên cũng vậy.' },
+      { p: '<code>checked_add</code> trả None khi tràn, dấu <code>?</code> thấy None thì return None khỏi <code>next</code>, tức iterator báo "hết phần tử" một cách sạch sẽ (sau khoảng số Fibonacci thứ 94). Viết <code>self.current + self.next</code> thì bản debug panic khi tràn, bản release quay vòng và cho ra số sai. Cùng bài học với ngày 1, nay áp dụng vào iterator.' }
+    ],
+    extra: [
+      { p: 'Ba closure đầu chương: <code>multiply</code> chỉ đọc <code>factor</code> (Fn), <code>increment</code> sửa <code>counter</code> nên phải khai báo <code>let mut increment</code> (FnMut), <code>greet</code> dùng <code>move</code> để sở hữu <code>name</code>. Xoá chữ <code>mut</code> trước <code>increment</code> và đọc lỗi.' }
+    ]
+  },
+  {
+    day: 12, tag: 'Bài tập 5, 6, 7', title: 'Tự viết: trait Perimeter, sum_even_squares, merge_intervals',
+    goal: 'Ba bài cuối: một dòng iterator, một thuật toán gộp khoảng, và lần đầu tự impl trait cho struct.',
+    theory: [
+      { h: 'Bài 5: <code>filter</code> + <code>map</code> + <code>sum</code> và suy kiểu',
+        p: 'Chuỗi ba bước kinh điển. <code>sum()</code> là generic theo kiểu kết quả: Rust cần biết cộng ra kiểu gì. Ở đây chữ ký hàm nói <code>-&gt; i64</code> nên không cần ghi; nếu gán vào biến thì phải <code>let t: i64 = ...sum();</code> hoặc <code>sum::&lt;i64&gt;()</code>.',
+        code: `pub fn sum_even_squares(values: &[i64]) -> i64 {
+    values.iter().filter(|&&x| x % 2 == 0).map(|&x| x * x).sum()
+}`,
+        q: 'Với slice rỗng <code>&amp;[]</code>, <code>sum()</code> trả gì? Có panic không?',
+        a: 'Trả 0, không panic. <code>sum</code> trên iterator rỗng cho giá trị "không" của kiểu (0 với số). Tương tự <code>product</code> cho 1. Nhưng <code>max()</code> và <code>min()</code> trên iterator rỗng trả <code>None</code>, nên chúng trả Option.' },
+      { h: 'Bài 6: <code>sort_by_key</code>, <code>last_mut</code>, match guard',
+        p: 'Thuật toán gộp khoảng: sort theo đầu khoảng, rồi duyệt một lượt. <code>merged.last_mut()</code> trả <code>Option&lt;&amp;mut (i32, i32)&gt;</code> tới khoảng cuối đang gộp; kết hợp với guard <code>Some(last) if start &lt;= last.1</code> để quyết định nới hay mở khoảng mới. Tham số <code>mut intervals</code> cho phép sort tại chỗ vì hàm đã sở hữu Vec.',
+        code: `intervals.sort_by_key(|&(start, _)| start);
+for (start, end) in intervals {
+    match merged.last_mut() {
+        Some(last) if start <= last.1 => last.1 = last.1.max(end),
+        _ => merged.push((start, end)),
+    }
+}`,
+        q: 'Sau vòng <code>for (start, end) in intervals</code>, còn dùng <code>intervals</code> được không? Và pattern <code>(start, end)</code> ở đây là gì?',
+        a: 'Không, <code>for ... in intervals</code> move Vec vào vòng lặp. Pattern tuple trong for destructure từng phần tử <code>(i32, i32)</code> thành hai biến ngay tại chỗ, không cần <code>.0 .1</code>. Nếu cần giữ Vec, viết <code>for &amp;(start, end) in &amp;intervals</code>.' },
+      { h: 'Bài 7: định nghĩa trait và impl cho struct của mình',
+        p: 'Trait <code>Perimeter</code> chỉ có một method. Mỗi struct cần một khối <code>impl Perimeter for X</code> riêng. Hằng pi nằm ở <code>std::f64::consts::PI</code>. Sau khi impl, mọi hàm nhận <code>&amp;impl Perimeter</code> hoặc <code>&amp;dyn Perimeter</code> đều nhận được Circle và Triangle (bài ngày 10).',
+        code: `impl Perimeter for Circle {
+    fn perimeter(&self) -> f64 { 2.0 * std::f64::consts::PI * self.radius }
+}`,
+        q: 'Chỉ impl cho Circle mà gọi <code>Triangle { a: 3.0, b: 4.0, c: 5.0 }.perimeter()</code> thì lỗi gì?',
+        a: '<code>E0599: no method named `perimeter` found for struct `Triangle`</code>, kèm gợi ý "the trait Perimeter defines an item perimeter, perhaps you need to implement it". Trait phải được impl tường minh cho từng kiểu, không có chuyện kiểu "tự nhiên" có method.' },
+      { h: 'So sánh số thực',
+        p: 'Số <code>f64</code> không biểu diễn chính xác được hầu hết giá trị thập phân, nên hai cách tính cùng một số có thể lệch ở chữ số thứ 16. Test chu vi Circle vì vậy không dùng <code>assert_eq!</code> mà kiểm tra <code>(x - 6.283185).abs() &lt; 1e-5</code>. Với tam giác 3-4-5 thì <code>assert_eq!(..., 12.0)</code> an toàn vì các số nguyên nhỏ biểu diễn chính xác.',
+        q: '<code>f64</code> có implement <code>Ord</code> (so sánh toàn phần) không? Hậu quả là gì?',
+        a: 'Không, chỉ <code>PartialOrd</code>, vì <code>NaN</code> không so được với gì cả, kể cả chính nó. Hậu quả: <code>vec_of_f64.sort()</code> không biên dịch; phải dùng <code>sort_by(|a, b| a.partial_cmp(b).unwrap())</code> hoặc <code>a.total_cmp(b)</code>. Đây là lý do <code>largest</code> ở chương 8 chỉ yêu cầu PartialOrd.' }
+    ],
+    files: ['src/exercises.rs'],
+    cmds: ['cargo run -- ex all', 'cargo test exercise_7', 'cargo test'],
+    code: `pub trait Perimeter {
+    fn perimeter(&self) -> f64;
+}
+
+pub struct Circle { pub radius: f64 }
+pub struct Triangle { pub a: f64, pub b: f64, pub c: f64 }
+
+// TODO: impl Perimeter for Circle    (2 * PI * radius)
+// TODO: impl Perimeter for Triangle  (a + b + c)`,
+    cap: 'exercises.rs, bài 7',
+    question: [
+      'Cài <code>Perimeter</code> cho Circle và Triangle, bỏ comment hai dòng assert trong <code>exercise_7</code> rồi chạy test.',
+      'Trong <code>merge_intervals</code>, vì sao bước đầu tiên bắt buộc là sort theo đầu khoảng? Và dùng method nào của Vec để sửa khoảng cuối tại chỗ?'
+    ],
+    hint: 'Hằng số pi nằm ở <code>std::f64::consts::PI</code>. Với bài 6, <code>Vec::last_mut()</code> trả <code>Option&lt;&amp;mut T&gt;</code>, kết hợp với match guard rất gọn.',
+    answer: [
+      { code: `impl Perimeter for Circle {
+    fn perimeter(&self) -> f64 {
+        2.0 * std::f64::consts::PI * self.radius
+    }
+}
+
+impl Perimeter for Triangle {
+    fn perimeter(&self) -> f64 {
+        self.a + self.b + self.c
+    }
+}
+
+pub fn sum_even_squares(values: &[i64]) -> i64 {
+    values.iter().filter(|&&x| x % 2 == 0).map(|&x| x * x).sum()
+}` },
+      { p: 'Sort trước để mọi khoảng có thể chồng lên khoảng hiện tại đều nằm ngay sau nó. Khi đó chỉ cần một lượt duyệt: nếu đầu khoảng mới nhỏ hơn hoặc bằng cuối khoảng đang gộp thì nới cuối, không thì mở khoảng mới. Ca <code>[(5,6),(1,2)]</code> trong test tồn tại chính để bắt ai quên sort.' },
+      { code: `pub fn merge_intervals(mut intervals: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
+    intervals.sort_by_key(|&(start, _)| start);
+    let mut merged: Vec<(i32, i32)> = Vec::new();
+    for (start, end) in intervals {
+        match merged.last_mut() {
+            Some(last) if start <= last.1 => last.1 = last.1.max(end),
+            _ => merged.push((start, end)),
+        }
+    }
+    merged
+}` },
+      { p: 'Chữ <code>mut</code> trong <code>mut intervals</code> nằm ở tham số: hàm đã sở hữu Vec, nên được phép sort tại chỗ mà không cần clone. Xong cả 7 bài thì xoá hết <code>#[ignore]</code> và chạy <code>cargo test</code> cho toàn bộ project.' }
+    ],
+    extra: [
+      { p: 'Thêm một struct <code>Square { side: f64 }</code> và impl Perimeter, rồi viết hàm <code>fn total(shapes: &amp;[Box&lt;dyn Perimeter&gt;]) -&gt; f64</code> cộng chu vi tất cả. Đây là bài ngày 10 áp dụng vào code của bạn.' }
+    ]
+  },
+  {
+    day: 13, tag: 'Chương 10, 11', title: 'Xoá drop(tx) thì chuyện gì xảy ra',
+    goal: 'Hiểu channel mpsc, vì sao mỗi thread cần một Sender riêng, và sự khác nhau giữa Rc và Arc.',
+    theory: [
+      { h: '<code>Box&lt;T&gt;</code>: đưa dữ liệu lên heap',
+        p: 'Box là con trỏ sở hữu một giá trị trên heap. Cần khi kích thước kiểu không xác định lúc biên dịch, điển hình là kiểu đệ quy (<code>List</code>, <code>Tree</code>), hoặc khi muốn trait object. Box impl <code>Deref</code> nên <code>*boxed</code> và gọi method xuyên qua Box đều tự nhiên. Ra khỏi scope thì Box giải phóng heap.',
+        code: `enum List {
+    Cons(i32, Box<List>),
+    Nil,
+}`,
+        q: 'Bỏ Box, viết <code>Cons(i32, List)</code>, compiler báo gì?',
+        a: '<code>E0072: recursive type `List` has infinite size</code>, kèm gợi ý "insert some indirection (e.g., a `Box`, `Rc`, or `&amp;`)". Một List chứa một List chứa một List... thì không tính được kích thước; Box luôn là một con trỏ 8 byte nên giải quyết được.' },
+      { h: '<code>Rc&lt;T&gt;</code>: nhiều chủ sở hữu, đếm tham chiếu',
+        p: 'Khi một dữ liệu cần nhiều "chủ" cùng đọc (ví dụ một node trong đồ thị), dùng <code>Rc</code>. <code>Rc::clone(&amp;x)</code> chỉ tăng bộ đếm, không copy dữ liệu; mỗi bản ra khỏi scope giảm bộ đếm; về 0 thì giải phóng. Rc chỉ cho đọc, và chỉ dùng trong một thread.',
+        code: `let shared = Rc::new(String::from("dữ liệu dùng chung"));
+println!("{}", Rc::strong_count(&shared)); // 1
+{
+    let _a = Rc::clone(&shared);
+    let _b = Rc::clone(&shared);
+    println!("{}", Rc::strong_count(&shared)); // 3
+}
+println!("{}", Rc::strong_count(&shared)); // 1`,
+        q: 'Vì sao code viết <code>Rc::clone(&amp;shared)</code> thay cho <code>shared.clone()</code> dù hai cách tương đương?',
+        a: 'Quy ước để người đọc nhận ra ngay đây là clone rẻ (tăng bộ đếm), không phải clone sâu dữ liệu như <code>String::clone</code>. Cả hai gọi cùng một hàm, khác nhau chỉ ở độ rõ ràng.' },
+      { h: '<code>RefCell&lt;T&gt;</code>: kiểm tra mượn lúc chạy',
+        p: 'Bình thường quy tắc mượn được kiểm tra lúc biên dịch. <code>RefCell</code> dời việc đó sang lúc chạy: <code>borrow()</code> cho <code>&amp;T</code>, <code>borrow_mut()</code> cho <code>&amp;mut T</code>, vi phạm quy tắc thì panic thay vì lỗi biên dịch. Kết hợp <code>Rc&lt;RefCell&lt;T&gt;&gt;</code> cho mẫu "nhiều chủ sở hữu và sửa được" rất phổ biến trong code đơn luồng.',
+        code: `let balance = Rc::new(RefCell::new(100));
+let wallet_a = Rc::clone(&balance);
+*wallet_a.borrow_mut() += 50;
+println!("{}", balance.borrow()); // 150`,
+        q: 'Giữ một <code>let r = cell.borrow();</code> rồi gọi <code>cell.borrow_mut()</code> trong khi <code>r</code> còn sống thì sao?',
+        a: 'Biên dịch bình thường nhưng panic lúc chạy: "already borrowed: BorrowMutError". Đây là cái giá của RefCell: an toàn được giữ, nhưng bạn phát hiện lỗi muộn hơn. Dùng khi borrow checker không thể chứng minh điều bạn biết là đúng, không phải để "tắt" nó.' },
+      { h: '<code>thread::spawn</code>, <code>join</code>, và closure <code>move</code>',
+        p: 'Tạo thread bằng <code>thread::spawn(closure)</code>, nhận <code>JoinHandle</code>; <code>join()</code> chờ thread xong và trả kết quả closure. Closure gần như luôn cần <code>move</code>: thread mới có thể sống lâu hơn hàm hiện tại, nên không được mượn biến stack của hàm đó.',
+        code: `let handles: Vec<_> = (1..=3)
+    .map(|i| thread::spawn(move || {
+        thread::sleep(Duration::from_millis(10 * i));
+        format!("thread {i} xong")
+    }))
+    .collect();
+for h in handles { println!("{}", h.join().expect("thread không panic")); }`,
+        q: 'Bỏ <code>move</code> trong closure của <code>spawn</code>, compiler báo gì?',
+        a: '<code>E0373: closure may outlive the current function, but it borrows `i`</code>, kèm gợi ý "to force the closure to take ownership of `i`, use the `move` keyword". Trait bound <code>\'static</code> trên closure của spawn là thứ buộc điều này.' },
+      { h: 'Channel <code>mpsc</code>: gửi dữ liệu giữa thread',
+        p: '<code>mpsc::channel()</code> trả cặp <code>(Sender, Receiver)</code>. Sender clone được để nhiều thread cùng gửi; Receiver chỉ một. <code>rx.recv()</code> chặn tới khi có tin; <code>rx.iter()</code> lặp tới khi mọi Sender đã bị drop. Dữ liệu gửi qua channel bị move, nên không có chia sẻ bộ nhớ, không có race.',
+        q: 'Kiểu dữ liệu gửi qua channel cần thoả trait gì, và vì sao <code>Rc&lt;T&gt;</code> không gửi được?',
+        a: 'Cần <code>Send</code>: an toàn khi chuyển sang thread khác. <code>Rc</code> không Send vì bộ đếm của nó không atomic; hai thread cùng tăng giảm sẽ hỏng. Compiler từ chối ngay lúc biên dịch, đó là "fearless concurrency".' },
+      { h: '<code>Arc&lt;Mutex&lt;T&gt;&gt;</code>, atomic và scoped thread',
+        p: '<code>Arc</code> là Rc an toàn đa luồng (bộ đếm atomic). <code>Mutex</code> cho một thread độc quyền sửa: <code>lock()</code> trả guard, guard drop thì tự mở khoá. Với biến đơn giản như bộ đếm, <code>AtomicUsize::fetch_add</code> nhanh hơn Mutex. <code>thread::scope</code> tạo thread được mượn dữ liệu stack vì nó đảm bảo join hết trước khi scope kết thúc.',
+        code: `let counter = Arc::new(Mutex::new(0));
+let counter2 = Arc::clone(&counter);
+thread::spawn(move || {
+    let mut guard = counter2.lock().expect("mutex không bị poison");
+    *guard += 1;
+}); // guard drop -> mở khoá
+
+thread::scope(|s| {
+    for chunk in data.chunks(2) {
+        s.spawn(move || chunk.iter().sum::<i64>());
+    }
+});`,
+        q: 'Trong <code>parallel_sum</code>, vì sao <code>s.spawn</code> mượn được <code>chunk</code> (slice của <code>data</code>) mà <code>thread::spawn</code> thường thì không?',
+        a: '<code>thread::scope</code> hứa mọi thread sinh trong scope đều được join trước khi scope trả về, nên compiler biết <code>data</code> còn sống suốt thời gian các thread chạy. <code>thread::spawn</code> thường không có cam kết đó, nên yêu cầu <code>\'static</code> và bạn phải Arc hoặc clone.' }
+    ],
+    files: ['src/chapters/c10_smart_pointers.rs', 'src/chapters/c11_concurrency.rs'],
+    cmds: ['cargo run -- 10', 'cargo run -- 11', 'cargo test c11'],
+    code: `let (tx, rx) = mpsc::channel();
+for worker in 0..3 {
+    let tx = tx.clone(); // mỗi thread một đầu gửi riêng
+    thread::spawn(move || {
+        for job in 0..2 {
+            tx.send(format!("thợ {worker} -> việc {job}")).expect("receiver còn sống");
+        }
+    });
+}
+drop(tx); // bỏ đầu gửi gốc, nếu không vòng lặp dưới sẽ chờ mãi
+
+let mut received: Vec<String> = rx.iter().collect(); // lặp đến khi mọi sender đóng`,
+    cap: 'c11_concurrency.rs, mục 2',
+    question: [
+      'Xoá dòng <code>drop(tx)</code> rồi chạy <code>cargo run -- 11</code>. Chương trình làm gì, và <code>rx.iter()</code> giải thích điều đó thế nào?',
+      'Vì sao cần <code>let tx = tx.clone()</code> bên trong vòng for? Xoá dòng đó, compiler báo gì?'
+    ],
+    hint: 'Đọc tài liệu <code>Receiver::iter</code>: nó trả None khi nào? Và nhớ closure <code>move</code> lấy quyền sở hữu mọi biến nó dùng.',
+    answer: [
+      { p: 'Chương trình treo vĩnh viễn sau khi in xong ba thread ở mục 1. <code>rx.iter()</code> chỉ kết thúc khi mọi <code>Sender</code> đã bị drop. Ba bản clone trong các thread bị drop khi thread xong việc, nhưng <code>tx</code> gốc vẫn sống trong <code>run()</code>, nên receiver nghĩ vẫn có thể còn tin nhắn và chờ mãi. Dòng <code>drop(tx)</code> đóng đầu gửi cuối cùng.' },
+      { p: 'Closure <code>move</code> lấy quyền sở hữu <code>tx</code>. Không clone, lần lặp đầu move <code>tx</code> vào thread 0, lần lặp sau không còn gì để move: lỗi <code>E0382: use of moved value: `tx`</code>, với chú thích "value moved into closure here, in previous iteration of loop". mpsc nghĩa là multi-producer, single-consumer: Sender clone được, Receiver thì không.' }
+    ],
+    extra: [
+      { p: 'Chương 10: <code>Rc::strong_count</code> in ra 1, rồi 3, rồi 1. Thử đổi <code>Arc</code> thành <code>Rc</code> ở mục 3 chương 11 và đọc lỗi E0277: <code>Rc&lt;Mutex&lt;i32&gt;&gt;</code> cannot be sent between threads safely. Rc không implement Send vì bộ đếm của nó không atomic. Đó là toàn bộ sự khác nhau giữa Rc và Arc.' }
+    ]
+  },
+  {
+    day: 14, tag: 'Chương 12', title: 'Dự án nhỏ: đọc chữ ký hàm để hiểu thiết kế',
+    goal: 'Ráp mọi thứ: derive Ord trên enum, Result trả tham chiếu hay giá trị, và mở rộng dự án.',
+    theory: [
+      { h: 'Module và tầm nhìn <code>pub</code>',
+        p: 'Mỗi file trong <code>src/chapters/</code> là một module, khai báo trong <code>chapters/mod.rs</code>, và <code>main.rs</code> khai báo <code>mod chapters;</code>. Mọi thứ mặc định là private trong module của nó; thêm <code>pub</code> để module cha dùng được. Chương 12 đánh <code>pub</code> cho struct, enum, hàm vì chúng là API của dự án.',
+        code: `// main.rs
+mod chapters;
+mod exercises;
+
+// chapters/mod.rs
+pub mod c12_project;`,
+        q: 'Trong <code>c12_project.rs</code>, hàm <code>run</code> là <code>pub fn run()</code>. Nếu bỏ <code>pub</code>, điều gì vỡ?',
+        a: '<code>main.rs</code> không gọi được <code>chapters::c12_project::run</code> nữa, lỗi E0603 "function `run` is private". Test trong cùng file vẫn chạy vì <code>mod tests</code> là module con, và module con nhìn thấy mọi thứ của module cha.' },
+      { h: 'Các <code>derive</code> hay dùng và ý nghĩa từng cái',
+        p: '<code>Debug</code> để in <code>{:?}</code>; <code>Clone</code> để <code>.clone()</code>; <code>Copy</code> để gán là copy (chỉ cho kiểu nhỏ, không heap); <code>PartialEq/Eq</code> để <code>==</code>; <code>Hash</code> để làm khoá HashMap; <code>PartialOrd/Ord</code> để so sánh và sort; <code>Default</code> cho giá trị mặc định. Enum <code>Priority</code> derive gần hết vì nó vừa là khoá map, vừa được so sánh.',
+        code: `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Priority { Low, Medium, High }
+
+#[derive(Debug, Default)]
+pub struct TaskManager { tasks: Vec<Task>, next_id: u32 }`,
+        q: 'Vì sao <code>Priority</code> cần <code>Hash</code> và <code>Eq</code>, còn <code>Status</code> thì không?',
+        a: '<code>priority_stats</code> dùng <code>HashMap&lt;Priority, usize&gt;</code>, mà khoá HashMap yêu cầu <code>Hash + Eq</code>. <code>Status</code> chỉ được so bằng <code>==</code> trong <code>count_by</code> nên <code>PartialEq</code> là đủ. Derive đúng thứ cần, không thừa.' },
+      { h: '<code>Display</code> với độ rộng và căn lề',
+        p: '<code>{:&lt;28}</code> căn trái và đệm khoảng trắng tới 28 ký tự; <code>{:&gt;5}</code> căn phải; <code>{:^7}</code> căn giữa; <code>{:02X}</code> hex hai chữ số. Chương 12 dùng chúng để in bảng công việc thẳng cột. <code>{:?}</code> sau <code>Priority</code> dùng Debug vì enum không impl Display.',
+        code: `write!(f, "{mark} #{:<3} {:<28} ({:?})", self.id, self.title, self.priority)
+// [ ] #1   Học chương 1-4 Rust          (High)`,
+        q: 'Nếu <code>title</code> dài hơn 28 ký tự thì <code>{:&lt;28}</code> làm gì?',
+        a: 'Không cắt; in nguyên chuỗi và cột lệch. Độ rộng là tối thiểu, không phải tối đa. Muốn cắt dùng <code>{:.28}</code> (precision với chuỗi) hoặc kết hợp <code>{:&lt;28.28}</code>.' },
+      { h: 'Kết hợp Option, Result và iterator',
+        p: 'Mẫu rất Rust: tìm bằng iterator (<code>find</code>, <code>position</code>) cho ra <code>Option</code>, đổi thành <code>Result</code> bằng <code>ok_or(lỗi)</code>, rồi <code>?</code> để thoát sớm. Ba bước trong một biểu thức, không có if lồng nhau.',
+        code: `pub fn complete(&mut self, id: u32) -> Result<&Task, TaskError> {
+    let task = self.tasks
+        .iter_mut()
+        .find(|t| t.id == id)
+        .ok_or(TaskError::NotFound(id))?;
+    task.status = Status::Done;
+    Ok(task)
+}`,
+        q: 'Theo dõi kiểu qua từng bước: <code>iter_mut()</code>, <code>find(...)</code>, <code>ok_or(...)</code>, <code>?</code> lần lượt cho kiểu gì?',
+        a: '<code>iter_mut()</code>: iterator của <code>&amp;mut Task</code>. <code>find</code>: <code>Option&lt;&amp;mut Task&gt;</code>. <code>ok_or</code>: <code>Result&lt;&amp;mut Task, TaskError&gt;</code>. <code>?</code>: <code>&amp;mut Task</code>, hoặc return Err. Dòng cuối trả <code>Ok(task)</code> với <code>task</code> tự hạ từ <code>&amp;mut</code> xuống <code>&amp;</code> cho khớp chữ ký.' },
+      { h: 'Test đơn vị: <code>#[cfg(test)]</code>, hàm dựng dữ liệu mẫu',
+        p: 'Module <code>tests</code> gắn <code>#[cfg(test)]</code> chỉ được biên dịch khi chạy <code>cargo test</code>, không làm nặng binary thật. <code>use super::*;</code> kéo mọi thứ của module cha vào. Hàm <code>sample()</code> dựng một TaskManager mẫu dùng chung cho nhiều test, tránh lặp. <code>cargo test c12</code> lọc test theo tên.',
+        code: `#[cfg(test)]
+mod tests {
+    use super::*;
+    fn sample() -> TaskManager { /* 3 việc mẫu */ }
+
+    #[test]
+    fn test_remove() {
+        let mut m = sample();
+        assert_eq!(m.remove(2).unwrap().title, "Việc B");
+        assert_eq!(m.remove(2), Err(TaskError::NotFound(2)));
+    }
+}`,
+        q: '<code>assert_eq!(m.remove(2), Err(TaskError::NotFound(2)))</code> cần <code>TaskError</code> và <code>Task</code> có trait gì?',
+        a: '<code>PartialEq</code> để so bằng, và <code>Debug</code> để in hai bên khi assert thất bại. Vì vậy cả <code>Task</code> lẫn <code>TaskError</code> đều derive <code>Debug, PartialEq</code>. Thiếu một trong hai, macro assert_eq không biên dịch.' },
+      { h: 'Trả tham chiếu hay trả giá trị: đọc chữ ký để hiểu dữ liệu ở đâu',
+        p: 'Hàm trả <code>&amp;T</code> nghĩa là dữ liệu vẫn thuộc về cấu trúc, bạn chỉ được nhìn. Hàm trả <code>T</code> nghĩa là dữ liệu đã được lấy ra và giờ là của bạn. <code>complete</code> và <code>remove</code> trong chương là một cặp minh hoạ, và câu hỏi tổng hợp hôm nay hỏi về chúng.',
+        q: '<code>most_urgent</code> trả <code>Option&lt;&amp;Task&gt;</code>. Người gọi có thể giữ kết quả rồi gọi <code>manager.add(...)</code> không?',
+        a: 'Không, nếu kết quả còn được dùng sau đó: <code>add</code> cần <code>&amp;mut self</code> trong khi <code>&amp;Task</code> đang mượn bất biến từ manager, lỗi E0502. Đây là bài ngày 4 xuất hiện trong dự án thật. Muốn giữ lâu thì <code>.cloned()</code> để có <code>Option&lt;Task&gt;</code> độc lập.' }
+    ],
+    files: ['src/chapters/c12_project.rs'],
+    cmds: ['cargo run -- 12', 'cargo test c12'],
+    code: `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Priority { Low, Medium, High }
+
+pub fn complete(&mut self, id: u32) -> Result<&Task, TaskError> { /* ... */ }
+pub fn remove(&mut self, id: u32) -> Result<Task, TaskError> { /* ... */ }
+
+pub fn most_urgent(&self) -> Option<&Task> {
+    self.tasks
+        .iter()
+        .filter(|t| t.status == Status::Todo)
+        .max_by_key(|t| t.priority)
+}`,
+    cap: 'c12_project.rs',
+    question: [
+      '<code>most_urgent</code> dùng <code>max_by_key(|t| t.priority)</code>. Rust dựa vào đâu để biết High lớn hơn Low? Nếu đổi thứ tự khai báo thành <code>High, Medium, Low</code> thì test nào fail?',
+      'Vì sao <code>complete</code> trả <code>Result&lt;&amp;Task, _&gt;</code> còn <code>remove</code> trả <code>Result&lt;Task, _&gt;</code>?'
+    ],
+    hint: 'Đọc tài liệu derive của <code>PartialOrd</code> cho enum. Rồi nghĩ xem sau mỗi hàm, Task còn nằm trong Vec hay không.',
+    answer: [
+      { p: '<code>#[derive(PartialOrd, Ord)]</code> trên enum so sánh theo thứ tự khai báo biến thể: Low &lt; Medium &lt; High. Đổi thứ tự khai báo thì High trở thành nhỏ nhất, <code>most_urgent</code> trả việc Low, và <code>test_most_urgent_and_search</code> fail ngay dòng đầu (mong "Việc B" mà nhận "Việc A"). <code>priority_stats</code> cũng đổi chiều sắp xếp. Thứ tự biến thể là một phần của API.' },
+      { p: '<code>complete</code> chỉ đổi trạng thái, Task vẫn nằm trong Vec của manager, nên hàm chỉ có thể cho mượn <code>&amp;Task</code>; trả <code>Task</code> sẽ là move ra khỏi Vec, không hợp lệ. <code>remove</code> gọi <code>Vec::remove</code>, lấy hẳn phần tử ra khỏi Vec và nhận quyền sở hữu, nên trả <code>Task</code> cho người gọi là tự nhiên. Chữ ký hàm nói cho bạn biết dữ liệu đang ở đâu.' }
+    ],
+    extra: [
+      { p: 'Mở rộng theo gợi ý trong README: thêm trường <code>due: Option&lt;u32&gt;</code> (ngày đến hạn) vào Task và hàm <code>overdue(&amp;self, today: u32) -&gt; Vec&lt;&amp;Task&gt;</code>, viết test trước rồi mới viết hàm. Sau đó đọc lệnh từ stdin trong <code>main.rs</code>. Hoàn thành tới đây là bạn đã đi qua toàn bộ repo.' }
+    ]
+  }
+];
+
+// ---------- Trạng thái ----------
+const KEY_START = 'rust14.start';
+const KEY_DONE = 'rust14.done';
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const todayISO = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString().slice(0, 10); };
+let startDate = load(KEY_START, null);
+if (!startDate) { startDate = todayISO(); save(KEY_START, startDate); }
+let done = new Set(load(KEY_DONE, []));
+
+function currentDay() {
+  const start = new Date(startDate + 'T00:00:00');
+  const now = new Date(todayISO() + 'T00:00:00');
+  const diff = Math.round((now - start) / 86400000) + 1;
+  return Math.min(14, Math.max(1, diff));
+}
+
+function dayFromHash() {
+  const m = /^#day-(\d{1,2})$/.exec(location.hash);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= 14 ? n : null;
+}
+let active = dayFromHash() || currentDay();
+
+// ---------- Highlighter tối giản cho Rust ----------
+const KW = 'fn|let|mut|pub|impl|for|in|if|else|match|return|struct|enum|trait|where|use|mod|const|static|ref|move|loop|while|break|continue|as|dyn|type|true|false|self|super|crate|async|await|unsafe';
+const TOKEN = new RegExp(
+  '(\\/\\/.*$)|("(?:[^"\\\\]|\\\\.)*")|(\'[A-Za-z_]\\w*)|(\\b[a-z_]\\w*!)|(\\b(?:' + KW + ')\\b)|(\\b[A-Z]\\w*\\b)|(\\b\\d[\\d_]*(?:\\.\\d+)?(?:[iuf]\\d+|[iu]size)?\\b)',
+  'gm'
+);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function hl(code) {
+  return esc(code).replace(TOKEN, (m, cm, str, lt, mac, kw, ty, num) => {
+    const cls = cm ? 'cm' : str ? 'str' : lt ? 'lt' : mac ? 'mac' : kw ? 'kw' : ty ? 'ty' : 'num';
+    return '<span class="' + cls + '">' + m + '</span>';
+  });
+}
+const codeBlock = code => '<pre class="code"><code>' + hl(code) + '</code></pre>';
+const parts = arr => arr.map(x => x.code ? codeBlock(x.code) : '<p>' + x.p + '</p>').join('');
+
+// ---------- Render ----------
+function renderCalendar() {
+  const today = currentDay();
+  for (const w of [1, 2]) {
+    const el = document.getElementById('week' + w);
+    el.innerHTML = '';
+    for (let d = (w - 1) * 7 + 1; d <= w * 7; d++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'day' + (d === active ? ' active' : '') + (d === today ? ' today' : '') + (done.has(d) ? ' done' : '') + (d > today ? ' future' : '');
+      b.textContent = d;
+      b.setAttribute('aria-label', 'Ngày ' + d + (done.has(d) ? ', đã xong' : '') + (d === today ? ', hôm nay' : ''));
+      b.addEventListener('click', () => go(d));
+      el.appendChild(b);
+    }
+  }
+  document.getElementById('doneCount').textContent = done.size;
+  document.getElementById('bar').style.width = (done.size / 14 * 100) + '%';
+  const reset = document.getElementById('resetBtn');
+  const fmt = new Date(startDate + 'T00:00:00').toLocaleDateString('vi-VN');
+  reset.innerHTML = 'Bắt đầu từ <b>' + fmt + '</b>, hôm nay là <b>ngày ' + today + '</b>. Bấm để tính lại từ hôm nay.';
+}
+
+function renderPanel() {
+  const d = DAYS[active - 1];
+  const today = currentDay();
+  const week = active <= 7 ? 1 : 2;
+  const isDone = done.has(active);
+  const status = isDone ? '<span class="pill ok">Đã xong</span>' : active === today ? '<span class="pill">Hôm nay</span>' : '';
+  const files = d.files.map(f => '<a href="' + REPO + f + '" target="_blank" rel="noopener">' + f + '</a>').join('');
+  const cmds = d.cmds.map((c, i) => '<div class="line"><span>' + esc(c) + '</span><button class="copy" type="button" data-cmd="' + esc(c) + '" id="copy-' + active + '-' + i + '">Copy</button></div>').join('');
+  const q = d.question.length > 1 ? '<ol>' + d.question.map(x => '<li>' + x + '</li>').join('') + '</ol>' : '<p>' + d.question[0] + '</p>';
+  const theory = (d.theory || []).map((t, i) =>
+    '<article class="tp">' +
+      '<h4><span class="n">' + (i + 1) + '</span><span>' + t.h + '</span></h4>' +
+      '<p>' + t.p + '</p>' +
+      (t.code ? codeBlock(t.code) : '') +
+      '<div class="tq"><span class="tq-label">Câu hỏi ' + (i + 1) + '</span><p class="tq-q">' + t.q + '</p>' +
+        '<details id="tq-' + active + '-' + i + '"><summary>Trả lời<small>tự nghĩ trước</small></summary><div class="inner"><p>' + t.a + '</p></div></details>' +
+      '</div>' +
+    '</article>').join('');
+
+  document.getElementById('panel').innerHTML =
+    '<div class="panel-head">' +
+      '<div class="eyebrow"><span>Ngày ' + active + '</span><span>·</span><span>Tuần ' + week + '</span><span>·</span><span>' + d.tag + '</span>' + status + '</div>' +
+      '<h2>' + d.title + '</h2><p class="goal">' + d.goal + '</p>' +
+    '</div>' +
+    '<div class="panel-body">' +
+      '<div class="sec"><h3>Đọc và chạy</h3><div class="files">' + files + '</div><div class="cmd">' + cmds + '</div></div>' +
+      '<div class="sec"><h3>Lý thuyết · ' + (d.theory || []).length + ' điểm, mỗi điểm một câu hỏi</h3><div class="theory">' + theory + '</div></div>' +
+      '<div class="sec"><h3>Đoạn code hôm nay</h3>' + codeBlock(d.code) + '<div class="code-cap">Trích từ ' + d.cap + '</div></div>' +
+      '<div class="sec"><h3>Câu hỏi tổng hợp</h3><div class="question">' + q + '</div></div>' +
+      '<details id="hint-' + active + '"><summary>Gợi ý<small>mở khi kẹt</small></summary><div class="inner"><p>' + d.hint + '</p></div></details>' +
+      '<details class="answer" id="ans-' + active + '"><summary>Đáp án<small>tự trả lời trước đã</small></summary><div class="inner">' + parts(d.answer) + '</div></details>' +
+      '<div class="extra"><h4>Thử thêm</h4>' + parts(d.extra) + '</div>' +
+      (isDone && done.size === 14 ? '<div class="finish">Bạn đã đi hết 14 ngày. Toàn bộ 12 chương và 7 bài tập trong repo đều đã được chạm tới. Bước tiếp theo là mở rộng dự án chương 12 theo ý mình.</div>' : '') +
+      '<div class="foot">' +
+        '<label class="done-toggle' + (isDone ? ' on' : '') + '" for="done-' + active + '"><input type="checkbox" id="done-' + active + '"' + (isDone ? ' checked' : '') + '>' + (isDone ? 'Đã xong ngày ' + active : 'Đánh dấu xong ngày ' + active) + '</label>' +
+        '<div class="nav"><button type="button" id="prevBtn"' + (active === 1 ? ' disabled' : '') + '>← Ngày ' + (active - 1) + '</button><button type="button" id="nextBtn"' + (active === 14 ? ' disabled' : '') + '>Ngày ' + (active + 1) + ' →</button></div>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById('done-' + active).addEventListener('change', e => {
+    if (e.target.checked) done.add(active); else done.delete(active);
+    save(KEY_DONE, [...done]);
+    renderCalendar(); renderPanel();
+  });
+  document.getElementById('prevBtn').addEventListener('click', () => go(active - 1));
+  document.getElementById('nextBtn').addEventListener('click', () => go(active + 1));
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => copyCmd(b)));
+}
+
+function copyCmd(btn) {
+  const text = btn.dataset.cmd;
+  const ok = () => { btn.textContent = 'Đã copy'; btn.classList.add('did'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('did'); }, 1500); };
+  const fallback = () => {
+    const span = btn.previousElementSibling;
+    const range = document.createRange(); range.selectNodeContents(span);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = 'Đã chọn, nhấn ⌘C';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+  else fallback();
+}
+
+function go(d) {
+  if (d < 1 || d > 14) return;
+  active = d;
+  if (location.hash !== '#day-' + d) { try { history.replaceState(null, '', '#day-' + d); } catch {} }
+  renderCalendar(); renderPanel();
+  if (window.matchMedia('(max-width: 820px)').matches) document.getElementById('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  startDate = todayISO(); save(KEY_START, startDate);
+  renderCalendar(); renderPanel();
+});
+window.addEventListener('hashchange', () => { const d = dayFromHash(); if (d && d !== active) { active = d; renderCalendar(); renderPanel(); } });
+
+renderCalendar();
+renderPanel();
+</script>

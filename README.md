@@ -76,3 +76,12 @@ phải giá trị). `cargo` tự đọc edition từ `Cargo.toml` nên không g�
 - `cargo clippy` chỉ ra cách viết idiomatic hơn.
 - `cargo fmt` để format tự động.
 - Sách chính thức: <https://doc.rust-lang.org/book/> — bản tiếng Việt: <https://rust-lang-vietnam.github.io/>
+
+## Lộ trình 14 ngày (web)
+
+`docs/index.html` là trang học 14 ngày: mỗi ngày một chương hoặc cụm bài tập,
+gồm phần lý thuyết với câu hỏi nhỏ sau từng điểm, đoạn code trích từ chương,
+câu hỏi tổng hợp có gợi ý và đáp án. Tiến độ lưu trong trình duyệt.
+
+Mở trực tiếp file bằng trình duyệt, hoặc bật GitHub Pages
+(Settings → Pages → Deploy from a branch → `master`, thư mục `/docs`).
